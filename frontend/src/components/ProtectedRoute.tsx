@@ -4,6 +4,13 @@ import { useEffect, useState } from "react"
 import { useWebSocket } from "../contexts/WebSocketContext"
 import { API_URL } from "@/lib/api"
 
+const TABS = [
+    { to: '/feed', label: 'Стрічка', Icon: Home },
+    { to: '/chat', label: 'Чати', Icon: MessageCircle },
+    { to: '/leaderboard', label: 'Топ', Icon: Trophy },
+    { to: '/profile', label: 'Профіль', Icon: User },
+]
+
 export default function ProtectedRoute() {
     const token = localStorage.getItem("token")
     const userId = localStorage.getItem("userId")
@@ -49,44 +56,29 @@ export default function ProtectedRoute() {
                 <Outlet />
             </div>
 
-            {/* ГЛОБАЛЬНИЙ НИЖНІЙ НАВБАР (ТЕПЕР ПОКАЗУЄТЬСЯ ЗАВЖДИ) */}
-            <div className="fixed bottom-0 left-0 w-full bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl border-t border-slate-200/50 dark:border-slate-800/50 z-[100] transition-all" style={{ paddingBottom: 'calc(0.5rem + env(safe-area-inset-bottom))', paddingTop: '0.5rem' }}>
-                <div className="max-w-md mx-auto px-4 flex justify-between items-center">
-                    <Link to="/feed" className="relative flex flex-col items-center gap-1 w-16 group">
-                        <div className={`p-2 rounded-2xl transition-all duration-300 ${location.pathname === '/feed' ? 'bg-indigo-100 dark:bg-indigo-900/50 text-indigo-600 dark:text-indigo-400 scale-110' : 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-300'}`}>
-                            <Home className="w-6 h-6" strokeWidth={location.pathname === '/feed' ? 2.5 : 2} />
-                        </div>
-                        <span className={`text-[10px] font-bold transition-all duration-300 ${location.pathname === '/feed' ? 'text-indigo-600 dark:text-indigo-400 opacity-100' : 'text-slate-400 opacity-80'}`}>Стрічка</span>
-                    </Link>
-
-                    <Link to="/chat" className="relative flex flex-col items-center gap-1 w-16 group">
-                        <div className={`p-2 rounded-2xl transition-all duration-300 ${location.pathname.startsWith('/chat') ? 'bg-indigo-100 dark:bg-indigo-900/50 text-indigo-600 dark:text-indigo-400 scale-110' : 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-300'}`}>
-                            <MessageCircle className="w-6 h-6" strokeWidth={location.pathname.startsWith('/chat') ? 2.5 : 2} />
-                            {/* Червоний кружечок непрочитаних */}
-                            {unreadChatCount > 0 && (
-                                <span className="absolute -top-1 -right-1 bg-red-500 text-white text-[10px] font-bold h-4 min-w-[16px] flex items-center justify-center rounded-full px-1 border-2 border-white dark:border-slate-900 animate-pulse">
-                                    {unreadChatCount > 99 ? '99+' : unreadChatCount}
+            {/* Нижня навігація застосунку */}
+            <nav aria-label="Розділи" className="fixed bottom-0 left-0 w-full bg-slate-50 dark:bg-slate-950 border-t border-slate-200 dark:border-slate-800 z-[100]" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
+                <div className="max-w-md mx-auto px-2 grid grid-cols-4">
+                    {TABS.map(({ to, label, Icon }) => {
+                        const active = to === '/chat' ? location.pathname.startsWith('/chat') : location.pathname === to
+                        return (
+                            <Link key={to} to={to} aria-current={active ? 'page' : undefined}
+                                  className={`relative flex flex-col items-center gap-1 pt-2.5 pb-2 min-h-[56px] transition-colors ${active ? 'text-slate-950 dark:text-slate-50' : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'}`}>
+                                <span aria-hidden="true" className={`absolute top-0 h-0.5 w-8 rounded-full ${active ? 'bg-indigo-600 dark:bg-indigo-400' : 'bg-transparent'}`} />
+                                <span className="relative">
+                                    <Icon className="w-6 h-6" strokeWidth={active ? 2 : 1.75} />
+                                    {to === '/chat' && unreadChatCount > 0 && (
+                                        <span className="absolute -top-1.5 -right-2.5 bg-red-600 text-white text-xs font-medium h-[18px] min-w-[18px] flex items-center justify-center rounded-full px-1 border-2 border-slate-50 dark:border-slate-950">
+                                            {unreadChatCount > 99 ? '99+' : unreadChatCount}
+                                        </span>
+                                    )}
                                 </span>
-                            )}
-                        </div>
-                        <span className={`text-[10px] font-bold transition-all duration-300 ${location.pathname.startsWith('/chat') ? 'text-indigo-600 dark:text-indigo-400 opacity-100' : 'text-slate-400 opacity-80'}`}>Чати</span>
-                    </Link>
-
-                    <Link to="/leaderboard" className="relative flex flex-col items-center gap-1 w-16 group">
-                        <div className={`p-2 rounded-2xl transition-all duration-300 ${location.pathname === '/leaderboard' ? 'bg-indigo-100 dark:bg-indigo-900/50 text-indigo-600 dark:text-indigo-400 scale-110' : 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-300'}`}>
-                            <Trophy className="w-6 h-6" strokeWidth={location.pathname === '/leaderboard' ? 2.5 : 2} />
-                        </div>
-                        <span className={`text-[10px] font-bold transition-all duration-300 ${location.pathname === '/leaderboard' ? 'text-indigo-600 dark:text-indigo-400 opacity-100' : 'text-slate-400 opacity-80'}`}>Топ</span>
-                    </Link>
-
-                    <Link to="/profile" className="relative flex flex-col items-center gap-1 w-16 group">
-                        <div className={`p-2 rounded-2xl transition-all duration-300 ${location.pathname === '/profile' ? 'bg-indigo-100 dark:bg-indigo-900/50 text-indigo-600 dark:text-indigo-400 scale-110' : 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-300'}`}>
-                            <User className="w-6 h-6" strokeWidth={location.pathname === '/profile' ? 2.5 : 2} />
-                        </div>
-                        <span className={`text-[10px] font-bold transition-all duration-300 ${location.pathname === '/profile' ? 'text-indigo-600 dark:text-indigo-400 opacity-100' : 'text-slate-400 opacity-80'}`}>Профіль</span>
-                    </Link>
+                                <span className="text-xs font-medium">{label}</span>
+                            </Link>
+                        )
+                    })}
                 </div>
-            </div>
+            </nav>
         </>
     )
 }

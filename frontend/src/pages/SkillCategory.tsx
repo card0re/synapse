@@ -51,7 +51,7 @@ export default function SkillCategory() {
             <link rel="canonical" href={url} />
             <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbs) }} />
 
-            <article className="max-w-3xl mx-auto px-5 py-12">
+            <article className="wrap lp-wrap py-16"><div className="max-w-3xl">
                 <nav aria-label="Навігація" className="text-sm text-slate-500 dark:text-slate-400 mb-8 flex flex-wrap items-center gap-1.5">
                     <Link to="/" className="hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">Головна</Link>
                     <span aria-hidden="true">/</span>
@@ -61,7 +61,6 @@ export default function SkillCategory() {
                 </nav>
 
                 <header className="space-y-5">
-                    <div className="text-5xl" aria-hidden="true">{skill.emoji}</div>
                     <h1 className="text-3xl md:text-4xl font-extrabold tracking-tight leading-tight">{skill.h1}</h1>
                     <p className="text-lg text-slate-600 dark:text-slate-400 leading-relaxed">{skill.intro}</p>
 
@@ -90,12 +89,12 @@ export default function SkillCategory() {
 
                     <div className="flex flex-col sm:flex-row gap-3 pt-1">
                         <Link to="/register">
-                            <Button size="lg" className="w-full sm:w-auto h-14 px-7 text-base bg-indigo-600 hover:bg-indigo-700 text-white font-bold shadow-lg shadow-indigo-600/20">
+                            <Button size="lg" className="w-full sm:w-auto h-11 px-6 text-base bg-indigo-600 hover:bg-indigo-700 text-white font-medium shadow-none">
                                 Почати безкоштовно
                             </Button>
                         </Link>
                         <Link to="/login">
-                            <Button size="lg" variant="outline" className="w-full sm:w-auto h-14 px-7 text-base font-bold border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800">
+                            <Button size="lg" variant="outline" className="w-full sm:w-auto h-11 px-6 text-base font-medium border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800">
                                 Уже маю акаунт
                             </Button>
                         </Link>
@@ -129,18 +128,18 @@ export default function SkillCategory() {
                     </ul>
                 </section>
 
-                <section className="mt-12 rounded-3xl bg-indigo-600 dark:bg-indigo-900 text-white p-8 text-center space-y-4">
+                <section className="mt-12 rounded-2xl bg-slate-950 text-white p-8 md:p-10 space-y-4">
                     <h2 className="text-2xl md:text-3xl font-extrabold">Як тут платять за заняття</h2>
-                    <p className="text-indigo-100 leading-relaxed">
+                    <p className="text-slate-300 leading-relaxed max-w-[62ch]">
                         Не грошима, а хвилинами. Ти проводиш заняття — отримуєш хвилини на баланс; витрачаєш їх,
                         щоб навчатися самому. На старті одразу 120 хвилин, а проведені години зараховуються
                         як волонтерські й перетворюються на сертифікат із QR-перевіркою.
                     </p>
-                    <Link to="/register" className="inline-block pt-1">
-                        <Button size="lg" className="h-14 px-8 text-base md:text-lg font-bold bg-white text-indigo-600 hover:bg-slate-100 shadow-xl">
-                            Створити акаунт — 120 хвилин у подарунок
-                        </Button>
-                    </Link>
+                    <div className="pt-2">
+                        <Link to="/register" className="btn lp-btn lp-btn--primary !bg-slate-50 !text-slate-950">
+                            Створити акаунт
+                        </Link>
+                    </div>
                 </section>
 
                 <section className="mt-14">
@@ -150,15 +149,15 @@ export default function SkillCategory() {
                             <li key={s.slug}>
                                 <Link
                                     to={`/skills/${s.slug}`}
-                                    className="inline-block px-4 py-2 rounded-full bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 font-semibold text-sm border border-slate-200 dark:border-slate-700 hover:border-indigo-500 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors"
+                                    className="inline-block px-4 py-2 rounded-full bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 font-medium text-sm border border-slate-200 dark:border-slate-700 hover:border-indigo-500 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors"
                                 >
-                                    {s.emoji} {s.name}
+                                    {s.name}
                                 </Link>
                             </li>
                         ))}
                     </ul>
                 </section>
-            </article>
+            </div></article>
         </PublicShell>
     )
 }

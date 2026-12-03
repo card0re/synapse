@@ -1,16 +1,15 @@
 import { useState } from "react"
-import { useNavigate, Link } from "react-router-dom"
+import { Link } from "react-router-dom"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Button } from "@/components/ui/button"
 import { GoogleLogin } from '@react-oauth/google'
-import { ArrowLeft, Eye, EyeOff } from "lucide-react"
+import { Eye, EyeOff } from "lucide-react"
 import toast from 'react-hot-toast'
 import { API_URL } from "@/lib/api"
 
 export default function Login() {
-    const navigate = useNavigate()
     const [loginMode, setLoginMode] = useState<'telegram' | 'email' | 'google'>('google')
 
     const [code, setCode] = useState("")
@@ -85,40 +84,36 @@ export default function Login() {
             <meta name="description" content="Увійдіть у Synapse через Google, e-mail або Telegram, щоб продовжити обмін знаннями." />
             <link rel="canonical" href="https://synapse.tel/login" />
 
-            <Button
-                variant="ghost"
-                onClick={() => navigate("/")}
-                className="absolute top-4 left-4 md:top-8 md:left-8 text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
-            >
-                <ArrowLeft className="mr-2 h-4 w-4" /> На головну
-            </Button>
+            <Link to="/" className="absolute top-5 left-5 md:top-8 md:left-10 text-xl font-semibold tracking-tight text-slate-950 dark:text-slate-50" aria-label="Synapse, на головну">
+                synapse
+            </Link>
 
-            <Card className="w-full max-w-sm shadow-lg border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 transition-colors">
+            <Card className="w-full max-w-sm shadow-none border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 transition-colors">
                 <CardHeader className="space-y-4">
                     <div>
-                        <CardTitle className="text-2xl font-bold text-center text-slate-900 dark:text-white">Вхід у Synapse</CardTitle>
+                        <CardTitle className="text-2xl font-semibold tracking-tight text-center text-slate-900 dark:text-white">Вхід у Synapse</CardTitle>
                         <CardDescription className="text-center mt-1 text-slate-500 dark:text-slate-400">Оберіть зручний спосіб авторизації</CardDescription>
                     </div>
 
                     <div className="flex p-1 bg-slate-100 dark:bg-slate-800/50 rounded-lg transition-colors">
                         <button type="button" onClick={() => setLoginMode('google')}
                                 className={`flex-1 py-1.5 text-sm font-medium rounded-md transition-all flex items-center justify-center gap-1 ${loginMode === 'google' ? 'bg-white dark:bg-slate-700 shadow text-slate-900 dark:text-white' : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'}`}>
-                            🌐 Google
+                            Google
                         </button>
                         <button type="button" onClick={() => setLoginMode('telegram')}
                                 className={`flex-1 py-1.5 text-sm font-medium rounded-md transition-all flex items-center justify-center gap-1 ${loginMode === 'telegram' ? 'bg-white dark:bg-slate-700 shadow text-[#0088cc] dark:text-[#33aadd]' : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'}`}>
-                            ✈️ Telegram
+                            Telegram
                         </button>
                         <button type="button" onClick={() => setLoginMode('email')}
                                 className={`flex-1 py-1.5 text-sm font-medium rounded-md transition-all ${loginMode === 'email' ? 'bg-white dark:bg-slate-700 shadow text-slate-900 dark:text-white' : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'}`}>
-                            📧 Пошта
+                            Пошта
                         </button>
                     </div>
                 </CardHeader>
 
                 <CardContent className="space-y-4">
                     {loginMode === 'google' ? (
-                        <div className="flex flex-col items-center justify-center py-6 space-y-4 border-2 border-dashed border-slate-200 dark:border-slate-700 rounded-xl transition-colors">
+                        <div className="flex flex-col items-center justify-center py-4 space-y-4">
                             <p className="text-sm text-slate-500 dark:text-slate-400 text-center px-4">Швидкий вхід без паролів. Ми автоматично створимо вам акаунт.</p>
                             <GoogleLogin
                                 onSuccess={handleGoogleSuccess}

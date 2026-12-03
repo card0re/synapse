@@ -1,10 +1,11 @@
 import React, { useEffect, useState, useRef } from "react"
+import { avatarFallback } from "@/lib/avatar"
 import { useNavigate, useSearchParams } from "react-router-dom"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Lock, LogOut } from "lucide-react"
+import { Lock, LogOut, Trophy, BookOpen, GraduationCap, Trash2, Check, Gift, Star, Eye, Camera, Award } from "lucide-react"
 import toast from 'react-hot-toast'
 import { API_URL } from "@/lib/api"
 
@@ -149,7 +150,7 @@ export default function Profile() {
             body: JSON.stringify({ achievement_id: achievementId })
         })
         if (res.ok) {
-            toast.success(`🎉 Бонус ${bonusMinutes} хв успішно нараховано!`);
+            toast.success(`Бонус ${bonusMinutes} хв успішно нараховано!`);
             loadData();
         } else {
             const data = await res.json()
@@ -334,7 +335,7 @@ export default function Profile() {
                         className="bg-white dark:bg-slate-900 rounded-2xl p-8 max-w-lg w-full shadow-2xl border border-slate-200 dark:border-slate-800 animate-in zoom-in-95">
                         <div className="flex items-center gap-3 mb-6">
                             <div
-                                className="w-12 h-12 rounded-full bg-amber-100 dark:bg-amber-900/50 flex items-center justify-center text-amber-600 dark:text-amber-400 text-2xl">🏆
+                                className="w-12 h-12 rounded-full bg-amber-100 dark:bg-amber-900/50 flex items-center justify-center text-amber-600 dark:text-amber-400 "><Trophy className="w-6 h-6" aria-hidden="true" />
                             </div>
                             <h3 className="text-2xl font-black text-slate-900 dark:text-white">Що таке досягнення?</h3>
                         </div>
@@ -343,18 +344,18 @@ export default function Profile() {
                             унікальні бейджі.
                         </p>
                         <ul className="space-y-4 text-sm text-slate-700 dark:text-slate-300 mb-8">
-                            <li className="flex items-start gap-3"><span className="text-xl">🎁</span>
+                            <li className="flex items-start gap-3"><Gift className="w-5 h-5 mt-0.5 shrink-0 text-slate-500" aria-hidden="true" />
                                 <div><strong className="text-slate-900 dark:text-white">Індивідуальні
                                     бонуси:</strong> Кожне відкрите досягнення дає вам додаткові безкоштовні хвилини на
                                     баланс.
                                 </div>
                             </li>
-                            <li className="flex items-start gap-3"><span className="text-xl">🌟</span>
+                            <li className="flex items-start gap-3"><Star className="w-5 h-5 mt-0.5 shrink-0 text-slate-500" aria-hidden="true" />
                                 <div><strong className="text-slate-900 dark:text-white">Супер-приз:</strong> Зберіть усі
                                     бейджі, щоб розблокувати головну винагороду (500 хв)!
                                 </div>
                             </li>
-                            <li className="flex items-start gap-3"><span className="text-xl">👀</span>
+                            <li className="flex items-start gap-3"><Eye className="w-5 h-5 mt-0.5 shrink-0 text-slate-500" aria-hidden="true" />
                                 <div><strong className="text-slate-900 dark:text-white">Публічний статус:</strong> Ваші
                                     відкриті досягнення відображаються у вашому публічному профілі для всіх.
                                 </div>
@@ -402,7 +403,7 @@ export default function Profile() {
                         <div className="flex gap-2 justify-center mb-6">
                             {[1, 2, 3, 4, 5].map(star => (
                                 <button key={star} onClick={() => setReviewScore(star)}
-                                        className={`text-4xl transition-transform ${reviewScore >= star ? 'text-yellow-400 scale-110 drop-shadow-md' : 'text-slate-200 dark:text-slate-700 hover:scale-110'}`}>⭐</button>
+                                        className={`text-4xl transition-transform ${reviewScore >= star ? 'text-yellow-400 scale-110 drop-shadow-md' : 'text-slate-200 dark:text-slate-700 hover:scale-110'}`}>★</button>
                             ))}
                         </div>
                         <textarea
@@ -428,13 +429,13 @@ export default function Profile() {
             <div className="max-w-6xl mx-auto space-y-6">
 
                 <Card className="border-none shadow-sm bg-white dark:bg-slate-900 overflow-hidden">
-                    <div className="h-32 bg-gradient-to-r from-indigo-600 to-blue-500 opacity-20"/>
+                    <div className="h-32 bg-slate-100 dark:bg-slate-900"/>
                     <CardContent
                         className="p-6 pt-0 flex flex-col lg:flex-row items-center lg:items-start justify-between gap-6">
                         <div
                             className="flex flex-col sm:flex-row items-center sm:items-start text-center sm:text-left gap-5 w-full lg:w-auto">
                             <img
-                                src={user?.avatar_url || `https://ui-avatars.com/api/?name=${user?.username}&background=6366f1&color=fff`}
+                                src={user?.avatar_url || avatarFallback(user?.username)}
                                 className="w-28 h-28 rounded-3xl object-cover border-4 border-white dark:border-slate-800 shadow-xl -mt-16 bg-white dark:bg-slate-900 z-10 shrink-0"/>
 
                             <div className="mt-2 sm:mt-3 min-w-0">
@@ -443,7 +444,7 @@ export default function Profile() {
                                     <span className="break-all">{user?.username}</span>
                                     <span
                                         className="text-sm font-bold bg-yellow-100 dark:bg-yellow-900/30 text-yellow-700 dark:text-yellow-400 px-3 py-1 rounded-full border border-yellow-200 dark:border-yellow-800/50 flex items-center gap-1.5 shadow-sm mt-1 sm:mt-0">
-                                        ⭐ {user?.rating} <span
+                                        ★ {user?.rating} <span
                                         className="text-yellow-400/50">|</span> <span>{reviewCount} відгуків</span>
                                     </span>
                                 </h1>
@@ -455,7 +456,7 @@ export default function Profile() {
                                             <div key={`header-${badge.id}`}
                                                  className="flex items-center gap-1.5 bg-slate-100 dark:bg-slate-800 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 shadow-sm"
                                                  title={badge.description}>
-                                                <span className="text-lg">{badge.icon}</span>
+                                                <Award className="w-4 h-4 text-amber-600" aria-hidden="true" />
                                                 <span
                                                     className="text-xs font-bold text-slate-700 dark:text-slate-300">{badge.name}</span>
                                             </div>
@@ -469,7 +470,7 @@ export default function Profile() {
                             <div
                                 className="flex flex-col items-center justify-center min-w-[120px] px-6 py-3 bg-indigo-50 dark:bg-indigo-900/30 rounded-2xl border border-indigo-100 dark:border-indigo-800/50">
                                 <span
-                                    className="block text-[10px] font-black text-indigo-400 uppercase tracking-widest mb-1">Мій Баланс</span>
+                                    className="block text-xs font-black text-slate-500 mb-1">Мій баланс</span>
                                 <span
                                     className="text-2xl font-black text-indigo-600 dark:text-indigo-400 leading-none">{user?.balance_minutes}
                                     <small className="text-sm">хв</small></span>
@@ -477,7 +478,7 @@ export default function Profile() {
                             <div
                                 className="flex flex-col items-center justify-center min-w-[120px] px-6 py-3 bg-amber-50 dark:bg-amber-900/20 rounded-2xl border border-amber-100 dark:border-amber-800/50">
                                 <span
-                                    className="block text-[10px] font-black text-amber-500 uppercase tracking-widest mb-1">В Сейфі</span>
+                                    className="block text-xs font-black text-slate-500 mb-1">У сейфі</span>
                                 <span
                                     className="text-2xl font-black text-amber-600 leading-none">{user?.frozen_minutes || 0}
                                     <small className="text-sm">хв</small></span>
@@ -492,7 +493,7 @@ export default function Profile() {
                                 <div>
                                     <span
                                         className="font-black text-slate-800 dark:text-slate-200 text-xl flex items-center gap-2">
-                                        🏆 Ваші досягнення
+                                        Ваші досягнення
                                         <button
                                             onClick={() => setIsAchievementInfoModalOpen(true)}
                                             className="w-6 h-6 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 text-sm font-bold flex items-center justify-center hover:bg-amber-200 hover:text-amber-700 dark:hover:bg-amber-900/60 dark:hover:text-amber-300 transition-colors"
@@ -510,7 +511,7 @@ export default function Profile() {
                             <div
                                 className="w-full h-4 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden mb-6 shadow-inner">
                                 <div
-                                    className="h-full bg-gradient-to-r from-amber-400 to-orange-500 transition-all duration-1000"
+                                    className="h-full bg-indigo-600 transition-all duration-1000"
                                     style={{width: `${progressPercent}%`}}></div>
                             </div>
 
@@ -546,7 +547,7 @@ export default function Profile() {
                                                     <Lock size={16}/>
                                                 </div>
                                             )}
-                                            <span className="text-4xl mb-3">{badge.icon}</span>
+                                            <Award className="w-8 h-8 mb-3 text-amber-600" aria-hidden="true" />
                                             <span
                                                 className="text-sm font-black text-slate-800 dark:text-slate-200 leading-tight mb-1">{badge.name}</span>
                                             <span
@@ -566,12 +567,12 @@ export default function Profile() {
                                                     size="sm"
                                                     className="w-full bg-green-600 hover:bg-green-700 text-white font-bold text-xs h-8 animate-pulse shadow-md"
                                                 >
-                                                    🎁 Забрати {badge.bonus_minutes} хв
+                                                    Забрати {badge.bonus_minutes} хв
                                                 </Button>
                                             ) : (
                                                 <span
-                                                    className={`text-[11px] uppercase tracking-wider font-black px-3 py-1.5 rounded-full w-full border ${badgeStyle}`}>
-                                                    {isAvailable && !isUnlocked ? `${badge.current_progress} / ${badge.target_progress}` : isClaimed ? '✅ Отримано' : '🔒 Заблоковано'}
+                                                    className={`text-xs   font-black px-3 py-1.5 rounded-full w-full border ${badgeStyle}`}>
+                                                    {isAvailable && !isUnlocked ? `${badge.current_progress} / ${badge.target_progress}` : isClaimed ? 'Отримано' : 'Заблоковано'}
                                                 </span>
                                             )}
                                         </div>
@@ -587,21 +588,21 @@ export default function Profile() {
                     {[
                         {
                             id: 'learning',
-                            label: '📖 Моє навчання',
+                            label: 'Моє навчання',
                             count: outgoingDeals.filter(d => d.status !== 'completed' && d.status !== 'cancelled' && d.status !== 'rejected').length
                         },
                         {
                             id: 'mentoring',
-                            label: '🎓 Менторство',
+                            label: 'Менторство',
                             count: incomingDeals.filter(d => d.status === 'pending' || d.status === 'cancel_requested').length
                         },
-                        {id: 'skills', label: '⚡ Навички', count: skills.length},
-                        {id: 'settings', label: '⚙️ Налаштування', count: 0}
+                        {id: 'skills', label: 'Навички', count: skills.length},
+                        {id: 'settings', label: 'Налаштування', count: 0}
                     ].map(tab => (
                         <button key={tab.id} onClick={() => setActiveTab(tab.id as any)}
                                 className={`flex whitespace-nowrap items-center gap-2 px-5 py-3 rounded-xl text-sm font-black transition-all shrink-0 flex-none sm:flex-1 justify-center ${activeTab === tab.id ? 'bg-white dark:bg-slate-800 shadow-md text-indigo-600 dark:text-indigo-400' : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'}`}>
                             {tab.label} {tab.count > 0 && <span
-                            className="bg-red-500 text-white text-[10px] px-1.5 py-0.5 rounded-full animate-pulse">{tab.count}</span>}
+                            className="bg-red-500 text-white text-xs px-1.5 py-0.5 rounded-full animate-pulse">{tab.count}</span>}
                         </button>
                     ))}
                 </div>
@@ -625,12 +626,12 @@ export default function Profile() {
                                             className="p-6 flex flex-col md:flex-row justify-between items-center gap-6">
                                             <div className="flex gap-4 items-center w-full md:w-auto">
                                                 <div
-                                                    className="w-12 h-12 bg-indigo-100 dark:bg-indigo-900/50 rounded-2xl flex items-center justify-center text-2xl shrink-0">📖
+                                                    className="w-12 h-12 bg-indigo-100 dark:bg-indigo-900/50 rounded-2xl flex items-center justify-center shrink-0"><BookOpen className="w-6 h-6" aria-hidden="true" />
                                                 </div>
                                                 <div className="w-full">
                                                     <div className="flex justify-between items-start">
                                                         <span
-                                                            className="text-[10px] font-black uppercase text-indigo-500 tracking-widest">{deal.status === 'pending' ? 'Очікує' : deal.status === 'accepted' ? 'Схвалено' : deal.status === 'disputed' ? 'Спір (Арбітраж)' : deal.status}</span>
+                                                            className="text-xs font-black text-indigo-500 ">{deal.status === 'pending' ? 'Очікує' : deal.status === 'accepted' ? 'Схвалено' : deal.status === 'disputed' ? 'Спір (Арбітраж)' : deal.status}</span>
                                                     </div>
                                                     <h4 className="text-xl font-bold dark:text-white leading-tight mt-1">{deal.skill_title}</h4>
                                                     <p className="text-slate-500 text-sm mt-1">Викладач: <span
@@ -641,22 +642,22 @@ export default function Profile() {
                                             <div className="flex flex-wrap gap-3 w-full md:w-auto justify-end">
                                                 {deal.meeting_url && deal.status === 'accepted' &&
                                                     <a href={deal.meeting_url} target="_blank" rel="noreferrer"
-                                                       className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-xl font-bold">📹
+                                                       className="inline-flex items-center border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 px-5 py-2.5 rounded-xl font-medium">
                                                         Google Meet</a>}
                                                 {deal.status === 'pending' && <Button variant="outline"
                                                                                       className="border-red-200 dark:border-red-900/30 text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-xl font-bold"
                                                                                       onClick={() => confirmAction("Скасувати? Хвилини повернуться.", () => handleDealAction(deal.deal_id, 'cancelled'))}>Скасувати</Button>}
                                                 {deal.status === 'accepted' && <Button variant="outline"
                                                                                        className="border-red-200 dark:border-red-900/30 text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-xl font-bold"
-                                                                                       onClick={() => confirmAction("Виникли проблеми? Хвилини залишаться замороженими до рішення адміна.", () => handleDealAction(deal.deal_id, 'disputed'))}>🚨
+                                                                                       onClick={() => confirmAction("Виникли проблеми? Хвилини залишаться замороженими до рішення адміна.", () => handleDealAction(deal.deal_id, 'disputed'))}>
                                                     Спір</Button>}
                                                 {deal.status === 'accepted' && <Button variant="outline"
-                                                                                       className="text-amber-600 border-amber-200 dark:border-amber-900/30 rounded-xl font-bold"
+                                                                                       className="text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700 rounded-xl font-medium"
                                                                                        onClick={() => confirmAction("Запросити скасування у майстра?", () => handleDealAction(deal.deal_id, 'cancelled'))}>Запросити
                                                     скасування</Button>}
                                                 {deal.status === 'accepted' && <Button
-                                                    className="bg-green-600 hover:bg-green-700 rounded-xl font-bold"
-                                                    onClick={() => confirmAction("Завершити урок?", () => handleCompleteDeal(deal.deal_id, deal.master_id))}>🏁
+                                                    className="bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-medium"
+                                                    onClick={() => confirmAction("Завершити урок?", () => handleCompleteDeal(deal.deal_id, deal.master_id))}>
                                                     Завершити</Button>}
                                             </div>
                                         </CardContent>
@@ -681,11 +682,11 @@ export default function Profile() {
                                             className="p-6 flex flex-col md:flex-row justify-between items-center gap-6">
                                             <div className="flex gap-4 items-center">
                                                 <div
-                                                    className="w-12 h-12 bg-green-100 dark:bg-green-900/50 rounded-2xl flex items-center justify-center text-2xl shrink-0">🎓
+                                                    className="w-12 h-12 bg-green-100 dark:bg-green-900/50 rounded-2xl flex items-center justify-center shrink-0"><GraduationCap className="w-6 h-6" aria-hidden="true" />
                                                 </div>
                                                 <div>
                                                     <span
-                                                        className="text-[10px] font-black uppercase text-green-600 tracking-widest">{deal.status === 'cancel_requested' ? 'Запит скасування' : deal.status === 'disputed' ? 'Спір (Арбітраж)' : deal.status}</span>
+                                                        className="text-xs font-black text-green-600 ">{deal.status === 'cancel_requested' ? 'Запит скасування' : deal.status === 'disputed' ? 'Спір (Арбітраж)' : deal.status}</span>
                                                     <h4 className="text-xl font-bold dark:text-white leading-tight mt-1">{deal.skill_title}</h4>
                                                     <p className="text-slate-500 text-sm mt-1">Учень: <span
                                                         className="font-bold text-slate-700 dark:text-slate-300">{deal.initiator_name}</span>
@@ -738,7 +739,7 @@ export default function Profile() {
                                                 )}
                                                 {deal.meeting_url && deal.status === 'accepted' &&
                                                     <a href={deal.meeting_url} target="_blank" rel="noreferrer"
-                                                       className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-xl font-bold flex items-center h-full">📹
+                                                       className="inline-flex items-center border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 px-5 py-2.5 rounded-xl font-medium flex items-center h-full">
                                                         Ввійти у Google Meet</a>}
                                             </div>
                                         </CardContent>
@@ -771,7 +772,7 @@ export default function Profile() {
                                                             className="dark:border-slate-700 dark:text-slate-300">{skill.is_active ? "Вимкнути" : "Увімкнути"}</Button>
                                                     <Button variant="outline" size="sm"
                                                             className="text-red-500 border-red-200 dark:border-red-900/30 hover:bg-red-50 dark:hover:bg-red-900/20"
-                                                            onClick={() => handleDeleteSkill(skill.id)}>🗑️</Button>
+                                                            onClick={() => handleDeleteSkill(skill.id)} aria-label="Видалити навичку"><Trash2 className="w-4 h-4" aria-hidden="true" /></Button>
                                                 </div>
                                             </div>
                                         ))}
@@ -797,7 +798,7 @@ export default function Profile() {
                                                                 onClick={() => setReviewFilter(isSelected ? null : star)}
                                                             >
                                                                 <span
-                                                                    className="w-8 text-sm font-bold text-slate-700 dark:text-slate-300">{star} ⭐</span>
+                                                                    className="w-8 text-sm font-bold text-slate-700 dark:text-slate-300">{star} ★</span>
                                                                 <div
                                                                     className="flex-1 h-2 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
                                                                     <div className="h-full bg-yellow-400"
@@ -813,7 +814,7 @@ export default function Profile() {
                                                     <Button variant="outline" size="sm"
                                                             onClick={() => setReviewFilter(null)}
                                                             className="w-full mt-3 text-slate-600 dark:text-slate-300 dark:border-slate-700 h-8">
-                                                        ❌ Скинути фільтр
+                                                        Скинути фільтр
                                                     </Button>
                                                 )}
                                             </div>
@@ -824,7 +825,7 @@ export default function Profile() {
                                                 <p className="text-slate-500 text-center">Ще немає відгуків.</p>
                                             ) : filteredReviews.length === 0 ? (
                                                 <p className="text-slate-500 text-center bg-slate-50 dark:bg-slate-800/30 p-4 rounded-xl">Немає
-                                                    відгуків з оцінкою {reviewFilter} ⭐</p>
+                                                    відгуків з оцінкою {reviewFilter} ★</p>
                                             ) : (
                                                 filteredReviews.map(review => (
                                                     <div key={review.id}
@@ -833,11 +834,11 @@ export default function Profile() {
                                                             <span
                                                                 className="font-bold text-slate-800 dark:text-slate-200">{review.reviewer_name}</span>
                                                             <span
-                                                                className="text-yellow-500 text-sm">{"⭐".repeat(review.score)}</span>
+                                                                className="text-yellow-500 text-sm">{"★".repeat(review.score)}</span>
                                                         </div>
                                                         {review.comment &&
                                                             <p className="text-slate-600 dark:text-slate-300 text-sm bg-slate-50 dark:bg-slate-800/50 p-3 rounded-lg border border-slate-100 dark:border-slate-700/50 transition-colors mt-2 break-words whitespace-pre-wrap">"{review.comment}"</p>}
-                                                        <p className="text-[10px] text-slate-400 dark:text-slate-500 mt-2">{formatDate(review.created_at)}</p>
+                                                        <p className="text-xs text-slate-400 dark:text-slate-500 mt-2">{formatDate(review.created_at)}</p>
                                                     </div>
                                                 ))
                                             )}
@@ -893,7 +894,7 @@ export default function Profile() {
                                     <Button variant="outline" size="sm"
                                             onClick={() => setIsEditingProfile(!isEditingProfile)}
                                             className="dark:border-slate-700 dark:text-slate-300">
-                                        {isEditingProfile ? "Скасувати" : "✏️ Редагувати"}
+                                        {isEditingProfile ? "Скасувати" : "Редагувати"}
                                     </Button>
                                 </CardHeader>
                                 <CardContent>
@@ -913,7 +914,7 @@ export default function Profile() {
                                                     {editForm.avatar_url ? <img src={editForm.avatar_url} alt="Preview"
                                                                                 className="w-20 h-20 rounded-full object-cover border-4 border-white dark:border-slate-700 shadow-sm"/> :
                                                         <div
-                                                            className="w-20 h-20 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-2xl border-4 border-white dark:border-slate-700">📷</div>}
+                                                            className="w-20 h-20 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center border-4 border-white dark:border-slate-700"><Camera className="w-6 h-6 text-slate-400" aria-hidden="true" /></div>}
                                                 </div>
                                             </div>
                                             <div className="space-y-2"><Label
@@ -954,13 +955,13 @@ export default function Profile() {
                                             <p className="italic text-slate-500">{user?.bio || "Біографія не вказана."}</p>
                                             <div
                                                 className="flex flex-col gap-2 bg-slate-50 dark:bg-slate-800/50 p-4 rounded-xl border border-slate-100 dark:border-slate-800">
-                                                <p>📱 <span
+                                                <p><span
                                                     className="font-bold">Телефон:</span> {user?.phone_number || "Не вказано"}
                                                 </p>
-                                                <p>📍 <span
+                                                <p><span
                                                     className="font-bold">Місто:</span> {cities.find(c => c.id === user?.city_id)?.name || "Не вказано"}
                                                 </p>
-                                                <p>📧 <span
+                                                <p><span
                                                     className="font-bold">Email:</span> {user?.email || "Не підтверджено"}
                                                 </p>
                                             </div>
@@ -1020,14 +1021,14 @@ export default function Profile() {
                                                 <p className="text-sm text-slate-500 mb-4">Отримуйте миттєві сповіщення
                                                     про нові повідомлення та уроки.</p>
                                                 <Button onClick={generateTelegramLink} disabled={isLinkingTg}
-                                                        className="w-full bg-[#0088cc] hover:bg-[#0077b3] text-white font-bold">✈️
+                                                        className="w-full bg-[#0088cc] hover:bg-[#0077b3] text-white font-bold">
                                                     Підключити Telegram</Button>
                                             </div>
                                         ) : (
                                             <div
                                                 className="p-4 bg-green-50 dark:bg-green-900/10 rounded-xl border border-green-200 dark:border-green-900/30 flex items-center justify-between">
                                                 <span className="font-bold text-green-700 dark:text-green-400">Telegram підключено</span>
-                                                <span>✅</span>
+                                                <Check className="w-4 h-4 text-emerald-600 shrink-0" aria-hidden="true" />
                                             </div>
                                         )}
 
@@ -1062,7 +1063,7 @@ export default function Profile() {
                                                         {new Date(user.birth_date).toLocaleDateString('uk-UA')}
                                                     </span>
                                                 </div>
-                                                <span>✅</span>
+                                                <Check className="w-4 h-4 text-emerald-600 shrink-0" aria-hidden="true" />
                                             </div>
                                         )}
                                     </CardContent>

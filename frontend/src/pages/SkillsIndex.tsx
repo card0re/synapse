@@ -48,7 +48,7 @@ export default function SkillsIndex() {
             <link rel="canonical" href="https://synapse.tel/skills" />
             <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(itemList) }} />
 
-            <div className="max-w-5xl mx-auto px-5 py-12">
+            <div className="wrap lp-wrap py-16">
                 <nav aria-label="Навігація" className="text-sm text-slate-500 dark:text-slate-400 mb-8 flex items-center gap-1.5">
                     <Link to="/" className="hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">Головна</Link>
                     <span aria-hidden="true">/</span>
@@ -66,7 +66,7 @@ export default function SkillsIndex() {
                     </p>
                     <div className="pt-1">
                         <Link to="/register">
-                            <Button size="lg" className="h-14 px-7 text-base bg-indigo-600 hover:bg-indigo-700 text-white font-bold shadow-lg shadow-indigo-600/20">
+                            <Button size="lg" className="h-11 px-6 text-base bg-indigo-600 hover:bg-indigo-700 text-white font-medium shadow-none">
                                 Почати безкоштовно — 120 хвилин на старт
                             </Button>
                         </Link>
@@ -82,7 +82,6 @@ export default function SkillsIndex() {
                                     to={`/skills/${s.slug}`}
                                     className="group h-full flex flex-col gap-2 p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-indigo-500 transition-colors"
                                 >
-                                    <span className="text-3xl" aria-hidden="true">{s.emoji}</span>
                                     <span className="font-bold text-lg group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
                                         {s.name}
                                     </span>

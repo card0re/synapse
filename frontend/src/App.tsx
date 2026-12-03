@@ -27,20 +27,7 @@ export default function App() {
             <Router>
                 <div className="min-h-screen text-slate-900 dark:text-slate-100 font-sans transition-colors duration-300 relative overflow-x-hidden">
 
-                    {/* 👇 ГЛОБАЛЬНИЙ ФОН: ДОДАНО ГРАДІЄНТ З ПРОФІЛЮ 👇 */}
-                    <div
-                        className="fixed inset-0 pointer-events-none z-0 bg-gradient-to-br from-slate-50 to-indigo-50 dark:from-slate-950 dark:to-slate-900">
-                        <div className="absolute inset-0 bg-[radial-gradient(#cbd5e1_1px,transparent_1px)] dark:bg-[radial-gradient(#334155_1px,transparent_1px)] [background-size:24px_24px] opacity-40">
-                        </div>
-                        <div
-                            className="absolute top-0 left-1/4 w-[500px] h-[500px] bg-indigo-500/20 dark:bg-indigo-600/20 rounded-full blur-[120px] animate-pulse"
-                            style={{animationDuration: '4s'}}></div>
-                        <div
-                            className="absolute bottom-0 right-1/4 w-[400px] h-[400px] bg-amber-500/10 dark:bg-amber-600/10 rounded-full blur-[100px] animate-pulse"
-                            style={{animationDuration: '6s', animationDelay: '1s'}}></div>
-                        <div
-                            className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[300px] bg-blue-400/10 dark:bg-blue-600/10 rounded-full blur-[120px] transform rotate-45"></div>
-                    </div>
+                    <div className="fixed inset-0 pointer-events-none z-0 bg-slate-50 dark:bg-slate-950" />
 
                     {/* 👇 ОСНОВНИЙ КОНТЕНТ 👇 */}
                     <div className="relative z-10 flex flex-col min-h-screen">

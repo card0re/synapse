@@ -7,9 +7,8 @@ export default function Premium() {
     const navigate = useNavigate()
 
     const handleSubscribe = () => {
-        toast("Інтеграція з MonoPay в процесі розробки 🚀", {
-            icon: '💳',
-            style: { borderRadius: '10px', background: '#333', color: '#fff' },
+        toast("Інтеграція з MonoPay в процесі розробки ", {
+                style: { borderRadius: '10px', background: '#333', color: '#fff' },
         })
     }
 
@@ -28,7 +27,7 @@ export default function Premium() {
                         <Crown size={32} />
                     </div>
                     <h1 className="text-4xl md:text-5xl font-black tracking-tight text-slate-900 dark:text-white drop-shadow-sm">
-                        Обери свій рівень у <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-500 to-blue-500">Synapse</span>
+                        Обери свій рівень у Synapse
                     </h1>
                     <p className="text-base md:text-lg text-slate-600 dark:text-slate-400 max-w-2xl mx-auto font-medium">
                         Прокачай свій профіль, отримуй бонуси щомісяця та навчайся ще ефективніше з розумними рекомендаціями.
@@ -68,7 +67,7 @@ export default function Premium() {
                     {/* PRO ТАРИФ */}
                     <div className="flex flex-col relative rounded-3xl border-2 border-amber-400 dark:border-amber-500/50 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl shadow-2xl shadow-amber-500/10 p-8 h-full">
                         <div className="absolute -top-4 left-1/2 -translate-x-1/2 z-10">
-                                <span className="bg-gradient-to-r from-amber-500 to-orange-500 text-white text-[11px] font-black uppercase tracking-widest py-2 px-6 rounded-full shadow-lg shadow-amber-500/30 flex items-center gap-1.5 whitespace-nowrap border-2 border-white dark:border-slate-900">
+                                <span className="bg-slate-950 text-white text-[13px] font-medium py-2 px-5 rounded-full flex items-center gap-1.5 whitespace-nowrap border-2 border-white dark:border-slate-900">
                                     <Zap size={14} className="fill-white" /> Топ вибір
                                 </span>
                         </div>
@@ -93,10 +92,10 @@ export default function Premium() {
                             </ul>
                         </div>
                         <div className="pt-8 mt-auto flex flex-col gap-3">
-                            <Button onClick={handleSubscribe} className="w-full h-14 rounded-xl font-black text-lg bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white shadow-lg shadow-amber-500/30 transition-all hover:scale-[1.02]">
+                            <Button onClick={handleSubscribe} className="w-full h-14 rounded-xl font-black text-lg bg-indigo-600 hover:bg-indigo-700 text-white transition-all hover:-translate-y-px active:scale-[.98]">
                                 Оформити підписку
                             </Button>
-                            <p className="text-[11px] text-center text-slate-400 flex items-center justify-center gap-1.5 uppercase tracking-wide font-bold mt-1">
+                            <p className="text-xs text-center text-slate-400 flex items-center justify-center gap-1.5 tracking-wide font-bold mt-1">
                                 <ShieldCheck size={14} /> Безпечно через MonoPay
                             </p>
                         </div>

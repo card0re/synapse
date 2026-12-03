@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react"
+import { avatarFallback } from "@/lib/avatar"
 import { useNavigate, Link } from "react-router-dom"
-import { Search, MapPin, Star, Filter, ShieldAlert, Wallet, ChevronDown, Check } from "lucide-react"
+import { Search, MapPin, Star, Filter, ShieldAlert, Wallet, ChevronDown, Check, GraduationCap, SearchX, Sprout } from "lucide-react"
 import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -194,7 +195,7 @@ export default function Feed() {
                 <CardContent className="p-5 flex flex-col h-full">
                     <div className="flex justify-between items-start mb-4">
                         <div className="flex items-center gap-3">
-                            <img src={s.user_avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(s.user_name)}&background=c7d2fe&color=3730a3`} alt={s.user_name}
+                            <img src={s.user_avatar || avatarFallback(s.user_name)} alt={s.user_name}
                                  className="w-12 h-12 rounded-2xl object-cover shadow-sm"/>
                             <div>
                                 <Link to={`/user/${s.user_id}`}
@@ -223,7 +224,7 @@ export default function Feed() {
 
                     <div className="mb-4 flex-grow">
                         <div
-                            className="inline-block px-2.5 py-1 rounded-lg text-[10px] font-black mb-2 uppercase tracking-widest bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                            className="inline-block px-2.5 py-1 rounded-lg text-xs font-black mb-2 bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">
                             {s.type === 'teach' ? 'Навчає' : 'Хоче вивчити'}
                         </div>
                         <h3 className="font-black text-lg text-slate-800 dark:text-slate-100 leading-tight mb-2">{s.title}</h3>
@@ -255,10 +256,10 @@ export default function Feed() {
         <div className="min-h-screen bg-transparent pb-28">
             {/* ХЕДЕР */}
             <div
-                className="bg-white/40 dark:bg-slate-950/40 backdrop-blur-xl border-b border-white/20 dark:border-slate-800/50 sticky top-0 z-30 shadow-sm">
+                className="bg-slate-50 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 sticky top-0 z-30">
                 <div className="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between">
-                    <h1 className="text-xl sm:text-2xl font-black bg-gradient-to-r from-indigo-600 to-violet-600 bg-clip-text text-transparent tracking-tight">
-                        Synapse
+                    <h1 className="text-xl sm:text-2xl font-semibold text-slate-950 dark:text-slate-50 tracking-tight">
+                        synapse
                     </h1>
                     {myBalance !== null && (
                         <div className="flex items-center gap-2 bg-white/60 dark:bg-slate-800/60 backdrop-blur-md border border-slate-200/50 dark:border-slate-700/50 text-indigo-700 dark:text-indigo-300 px-4 py-1.5 rounded-full font-bold text-sm shadow-sm">
@@ -274,10 +275,10 @@ export default function Feed() {
                 {/* ПЕРШИЙ КРОК: без власної навички неможливо заробити хвилини,
                     а форма створення схована в четвертій вкладці профілю. */}
                 {mySkillCount === 0 && (
-                    <div className="mb-6 rounded-2xl border border-indigo-200 dark:border-indigo-900/50 bg-gradient-to-br from-indigo-50 to-violet-50 dark:from-indigo-950/40 dark:to-violet-950/30 p-5 sm:p-6">
+                    <div className="mb-6 rounded-2xl border border-indigo-200 dark:border-indigo-900/50 bg-indigo-50 dark:bg-indigo-950/40 p-5 sm:p-6">
                         <div className="flex flex-col sm:flex-row sm:items-center gap-4">
-                            <div className="w-12 h-12 shrink-0 rounded-2xl bg-indigo-600 text-white flex items-center justify-center text-2xl shadow-lg shadow-indigo-600/30">
-                                🧠
+                            <div className="w-12 h-12 shrink-0 rounded-2xl bg-indigo-600 text-white flex items-center justify-center">
+                                <GraduationCap className="w-6 h-6" aria-hidden="true" />
                             </div>
                             <div className="flex-1 min-w-0">
                                 <h2 className="font-black text-lg text-slate-900 dark:text-white mb-1">
@@ -333,10 +334,10 @@ export default function Feed() {
                             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
                                 {/* Локація */}
                                 <div className="space-y-3">
-                                    <label className="text-[11px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-1.5"><MapPin className="w-3 h-3"/> Локація</label>
+                                    <label className="text-xs font-black text-slate-400 flex items-center gap-1.5"><MapPin className="w-3 h-3"/> Локація</label>
                                     <div className="relative group">
                                         <select className="w-full h-12 appearance-none rounded-2xl bg-slate-100/50 dark:bg-slate-800/50 border border-transparent hover:border-slate-200 dark:hover:border-slate-700 px-4 text-sm font-bold text-slate-700 dark:text-slate-200 outline-none focus:ring-2 focus:ring-indigo-500/50 transition-all cursor-pointer" value={cityId} onChange={e => setCityId(e.target.value)}>
-                                            <option value="0">🌍 Всі міста (Онлайн)</option>
+                                            <option value="0">Всі міста (Онлайн)</option>
                                             {cities.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
                                         </select>
                                         <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none group-hover:text-indigo-500 transition-colors" />
@@ -345,7 +346,7 @@ export default function Feed() {
 
                                 {/* Тип */}
                                 <div className="space-y-3">
-                                    <label className="text-[11px] font-black text-slate-400 uppercase tracking-widest">🎯 Хто потрібен?</label>
+                                    <label className="text-xs font-black text-slate-400 ">Хто потрібен?</label>
                                     <div className="flex bg-slate-100/50 dark:bg-slate-800/50 p-1 rounded-2xl">
                                         <button onClick={() => setFilterType('all')} className={`flex-1 text-xs font-bold py-2.5 rounded-xl transition-all ${filterType === 'all' ? 'bg-white dark:bg-slate-700 shadow-sm text-indigo-600 dark:text-indigo-400' : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'}`}>Всі</button>
                                         <button onClick={() => setFilterType('teach')} className={`flex-1 text-xs font-bold py-2.5 rounded-xl transition-all ${filterType === 'teach' ? 'bg-white dark:bg-slate-700 shadow-sm text-indigo-600 dark:text-indigo-400' : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'}`}>Вчителі</button>
@@ -355,7 +356,7 @@ export default function Feed() {
 
                                 {/* Рейтинг */}
                                 <div className="space-y-3">
-                                    <label className="text-[11px] font-black text-slate-400 uppercase tracking-widest">⭐ Рейтинг від</label>
+                                    <label className="text-xs font-black text-slate-400 ">★ Рейтинг від</label>
                                     <div className="flex bg-slate-100/50 dark:bg-slate-800/50 p-1 rounded-2xl">
                                         {['0', '4', '4.5', '5'].map(r => (
                                             <button key={r} onClick={() => setMinRating(r)} className={`flex-1 flex items-center justify-center gap-1 text-xs font-bold py-2.5 rounded-xl transition-all ${minRating === r ? 'bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-400 shadow-sm' : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'}`}>
@@ -368,7 +369,7 @@ export default function Feed() {
 
                                 {/* Ціна */}
                                 <div className="space-y-3">
-                                    <label className="text-[11px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-1.5"><Wallet className="w-3 h-3"/> Вартість (Хв)</label>
+                                    <label className="text-xs font-black text-slate-400 flex items-center gap-1.5"><Wallet className="w-3 h-3"/> Вартість (Хв)</label>
                                     <div className="flex items-center gap-2">
                                         <Input placeholder="Від" value={minPrice} onChange={e => setMinPrice(e.target.value)} type="number" className="h-12 bg-slate-100/50 dark:bg-slate-800/50 border border-transparent hover:border-slate-200 dark:hover:border-slate-700 text-center rounded-2xl font-bold shadow-none focus-visible:ring-2 focus-visible:ring-indigo-500/50 transition-all"/>
                                         <span className="text-slate-300 font-bold">-</span>
@@ -392,11 +393,11 @@ export default function Feed() {
                 {/* ВКЛАДКИ */}
                 <div className="flex bg-white/50 dark:bg-slate-900/50 backdrop-blur-md rounded-2xl p-1.5 w-full sm:w-max mb-8 relative z-10 border border-slate-200/50 dark:border-slate-700/50">
                     <button onClick={() => setActiveTab('all')} className={`flex-1 flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl text-sm font-bold transition-all duration-300 ${activeTab === 'all' ? 'bg-white dark:bg-slate-800 shadow-sm text-indigo-600 dark:text-indigo-400' : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'}`}>
-                        🌍 Всі оголошення
+                        Всі оголошення
                     </button>
                     {myId && (
-                        <button onClick={() => setActiveTab('matches')} className={`flex-1 flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl text-sm font-bold transition-all duration-300 ${activeTab === 'matches' ? 'bg-gradient-to-r from-amber-400 to-orange-500 text-white shadow-md shadow-amber-500/30' : 'text-slate-500 hover:text-amber-600 dark:hover:text-amber-500'}`}>
-                            ✨ ШІ Рекомендації
+                        <button onClick={() => setActiveTab('matches')} className={`flex-1 flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl text-sm font-bold transition-all duration-300 ${activeTab === 'matches' ? 'bg-slate-950 text-white dark:bg-slate-50 dark:text-slate-950' : 'text-slate-500 hover:text-amber-600 dark:hover:text-amber-500'}`}>
+                            ШІ Рекомендації
                         </button>
                     )}
                 </div>
@@ -410,7 +411,7 @@ export default function Feed() {
                             <div className="text-center py-16 px-4">
                                 {search || filterType !== 'all' || cityId !== '0' || minPrice || maxPrice || (minRating && minRating !== '0') ? (
                                     <>
-                                        <div className="text-5xl mb-4">🔍</div>
+                                        <div className="mb-4 flex justify-center text-slate-400"><SearchX className="w-10 h-10" aria-hidden="true" /></div>
                                         <p className="font-bold text-lg text-slate-700 dark:text-slate-200 mb-2">За цим запитом нічого немає</p>
                                         <p className="text-slate-500 dark:text-slate-400 mb-6">Спробуй інші слова або скинь фільтри.</p>
                                         <Button variant="outline" onClick={handleResetFilters} className="font-bold dark:border-slate-700 dark:text-slate-200">
@@ -419,7 +420,7 @@ export default function Feed() {
                                     </>
                                 ) : (
                                     <>
-                                        <div className="text-5xl mb-4">🌱</div>
+                                        <div className="mb-4 flex justify-center text-slate-400"><Sprout className="w-10 h-10" aria-hidden="true" /></div>
                                         <p className="font-bold text-lg text-slate-700 dark:text-slate-200 mb-2">Стрічка поки порожня</p>
                                         <p className="text-slate-500 dark:text-slate-400 mb-6 max-w-md mx-auto">
                                             Платформа молода — оголошень ще немає. Виставиш своє першим, і учні
@@ -446,7 +447,7 @@ export default function Feed() {
                                     <div className="flex justify-center mt-8 mb-4">
                                         <Button variant="outline" onClick={() => setVisibleCount(v => v + 10)}
                                                 className="rounded-2xl font-bold h-12 px-8 bg-white/80 dark:bg-slate-800/80 backdrop-blur-sm border-0 ring-1 ring-slate-200 dark:ring-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-all shadow-sm">
-                                            Показати ще 👇
+                                            Показати ще 
                                         </Button>
                                     </div>
                                 )}
@@ -459,8 +460,8 @@ export default function Feed() {
                             <div className="text-center py-20 text-slate-500 font-medium">Поки що немає рекомендацій. Додайте навички у профіль або зачекайте на пропозиції інших!</div>
                         ) : (
                             <>
-                                <div className="bg-gradient-to-r from-indigo-50 to-blue-50 dark:from-indigo-900/20 dark:to-blue-900/20 text-indigo-800 dark:text-indigo-300 p-4 rounded-2xl mb-6 font-medium text-sm text-center border border-indigo-100 dark:border-indigo-800/30 shadow-sm animate-in fade-in">
-                                    💡 Ці оголошення підібрані спеціально для вас на основі ваших інтересів та біографії.
+                                <div className="bg-indigo-50 dark:bg-indigo-900/20 text-indigo-800 dark:text-indigo-300 p-4 rounded-2xl mb-6 font-medium text-sm text-center border border-indigo-100 dark:border-indigo-800/30 shadow-sm animate-in fade-in">
+                                    Ці оголошення підібрані спеціально для вас на основі ваших інтересів та біографії.
                                 </div>
                                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
                                     {displayedMatches.map(renderSkillCard)}
@@ -469,7 +470,7 @@ export default function Feed() {
                                     <div className="flex justify-center mt-8 mb-4">
                                         <Button variant="outline" onClick={() => setVisibleCount(v => v + 10)}
                                                 className="rounded-2xl font-bold h-12 px-8 bg-white/80 dark:bg-slate-800/80 backdrop-blur-sm border-0 ring-1 ring-slate-200 dark:ring-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-all shadow-sm">
-                                            Показати ще 👇
+                                            Показати ще 
                                         </Button>
                                     </div>
                                 )}

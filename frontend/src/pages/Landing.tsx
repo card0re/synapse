@@ -1,6 +1,8 @@
+import { useEffect, useState } from "react"
 import { Link } from "react-router-dom"
-import { Button } from "@/components/ui/button"
+import { Lock, Check, Mail } from "lucide-react"
 import { SKILLS } from "@/lib/skills"
+import { SiteNav, FooterDirectory, Arrow } from "@/components/SiteChrome"
 
 const FAQ = [
     {
@@ -24,10 +26,6 @@ const FAQ = [
         a: "Ціну у хвилинах встановлює сам ментор. Типове заняття — 60 хвилин: година твого часу за годину його часу.",
     },
     {
-        q: "Як перевірити сертифікат?",
-        a: "Кожен сертифікат має унікальний номер і QR-код. Навчальний заклад чи роботодавець сканує код і бачить, кому саме видано сертифікат і за скільки підтверджених годин.",
-    },
-    {
         q: "Як зареєструватися?",
         a: "Через Google, електронну пошту або Telegram — обирай, що зручніше. Реєстрація займає менше хвилини й не потребує жодних платіжних даних.",
     },
@@ -43,348 +41,286 @@ const faqSchema = {
     })),
 }
 
-const STEPS = [
-    {
-        icon: "🧠",
-        title: "Поділися навичкою",
-        text: "Створи оголошення про те, чому можеш навчити — від розв'язування задач з математики до кулінарії. Сам вкажи, скільки хвилин коштує одне заняття.",
-        ring: "hover:border-indigo-500",
-    },
-    {
-        icon: "⏳",
-        title: "Проведи заняття",
-        text: "Учень відгукується, ви домовляєтесь про час. Зустріч проходить у Google Meet — виходити з дому не потрібно. Хвилини заморожуються, поки обидві сторони не підтвердять заняття.",
-        ring: "hover:border-emerald-500",
-    },
-    {
-        icon: "🎓",
-        title: "Витрать або збережи",
-        text: "Заробленими хвилинами платиш за власне навчання в інших менторів. А проведені години зараховуються як волонтерські й перетворюються на сертифікат.",
-        ring: "hover:border-amber-500",
-    },
-]
-
 const TRUST = [
     {
-        tone: "bg-blue-100 dark:bg-blue-900/50 text-blue-600 dark:text-blue-400",
-        title: "Сертифікат, який не підробити",
-        text: "Кожен сертифікат має унікальний номер і QR-код. Навчальний заклад перевіряє його за секунду — достатньо відсканувати.",
+        title: "Хвилини заморожені до підтвердження",
+        text: "Поки обидві сторони не підтвердили заняття, хвилини ніхто не отримує. Ніхто не зникне з чужим балансом.",
     },
     {
-        tone: "bg-purple-100 dark:bg-purple-900/50 text-purple-600 dark:text-purple-400",
-        title: "ШІ-модерація та зустрічі онлайн",
-        text: "Оголошення й чати перевіряє нейромережа. Заняття проходять у Google Meet, тому зустрічатися особисто з незнайомими людьми не потрібно.",
+        title: "Зустрічі лише онлайн",
+        text: "Заняття проходять у Google Meet, тож бачитися особисто з незнайомими людьми не потрібно.",
     },
     {
-        tone: "bg-emerald-100 dark:bg-emerald-900/50 text-emerald-600 dark:text-emerald-400",
-        title: "Хвилини під захистом ескроу",
-        text: "Поки заняття не підтверджене обома сторонами, хвилини заморожені. Ніхто не зникне з чужим балансом.",
+        title: "Оголошення й чати перевіряє ШІ-модерація",
+        text: "Будь-кого можна заблокувати або поскаржитися. Прохання переказати реальні гроші порушує правила.",
     },
     {
-        tone: "bg-amber-100 dark:bg-amber-900/50 text-amber-600 dark:text-amber-400",
-        title: "Гроші між користувачами не ходять",
-        text: "Розрахунки всередині платформи — лише у хвилинах. Прохання переказати реальні гроші — пряме порушення правил, на яке можна поскаржитися.",
+        title: "Сертифікат перевіряють за QR-кодом",
+        text: "Кожен має свій номер. Навчальний заклад сканує код і бачить, кому його видано і за скільки годин.",
     },
 ]
 
-const NODES: [number, number][] = [
-    [90, 140], [300, 90], [520, 170], [760, 110], [980, 190], [1130, 130],
-    [120, 430], [340, 480], [560, 400], [800, 470], [1020, 390], [1160, 450],
-]
+const reduced = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches
+
+/** Вікно застосунку в герої: заняття з алгебри проходить шлях «заморожено → підтверджено» двічі й зупиняється. */
+function HeroApp() {
+    const [step, setStep] = useState(() => (reduced() ? 2 : 0))
+    useEffect(() => {
+        if (reduced()) return
+        const plan: [number, number][] = [[1, 2400], [2, 500], [0, 3000], [1, 2400], [2, 500]]
+        let t = 0
+        const ids = plan.map(([s, d]) => ((t += d), window.setTimeout(() => setStep(s), t)))
+        return () => ids.forEach(clearTimeout)
+    }, [])
+    const done = step === 2
+
+    return (
+        <div className="lp-app" data-ui role="img" aria-label="Вікно Synapse: заняття з алгебри, 60 хвилин заморожені, поки обидва не підтвердять, після підтвердження баланс ментора зростає зі 120 до 180 хвилин">
+            <div className="lp-app__bar">
+                <b>synapse</b>
+                <span className="lp-swap">
+                    <span className="lp-chip" data-on={!done}>Баланс 120 хв</span>
+                    <span className="lp-chip lp-chip--ok" data-on={done}>Баланс 180 хв</span>
+                </span>
+            </div>
+            <div className="lp-app__body">
+                <div className="lp-app__list">
+                    <div className="lp-app__row" data-active="true">
+                        <span>Алгебра: квадратні рівняння</span><span>60 хв</span>
+                        <small>Ти навчаєш Максима, 8 клас</small>
+                    </div>
+                    <div className="lp-app__row">
+                        <span>Розмовна англійська</span><span>45 хв</span>
+                        <small>Ти вчишся в Олени</small>
+                    </div>
+                    <div className="lp-app__row">
+                        <span>Перші акорди на гітарі</span><span>30 хв</span>
+                        <small>Шукаєш ментора</small>
+                    </div>
+                    <div className="lp-app__row">
+                        <span>Python з нуля</span><span>60 хв</span>
+                        <small>Ти навчаєш Ірину, 10 клас</small>
+                    </div>
+                </div>
+                <div className="lp-app__deal">
+                    <h3>Алгебра: квадратні рівняння</h3>
+                    <p className="lp-app__meta">Максим, 8 клас. Google Meet, четвер о 17:00</p>
+                    <span className="lp-swap" style={{ justifyItems: "start" }}>
+                        <span className="lp-chip lp-chip--pen" data-on={!done}><Lock size={13} aria-hidden="true" /> 60 хв чекають підтвердження</span>
+                        <span className="lp-chip lp-chip--ok" data-on={done}><Check size={14} aria-hidden="true" /> Підтверджено, +60 хв тобі</span>
+                    </span>
+                    <div className="lp-app__actions">
+                        <span className="lp-app__btn" data-pressed={step === 1} style={{ display: "inline-flex", alignItems: "center" }}>
+                            {done ? "Заняття зараховано" : "Підтвердити заняття"}
+                        </span>
+                        <span className="lp-app__meta">Максим уже підтвердив</span>
+                    </div>
+                    <div className="lp-app__msg">
+                        <b>Максим</b>
+                        <p>Дякую! Дискримінант нарешті зрозумів. Наступного тижня розберемо теорему Вієта?</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    )
+}
+
+/** Три способи входу, як на сторінці реєстрації */
+function SignInOptions() {
+    return (
+        <div className="lp-signin" data-ui aria-hidden="true">
+            <span><img src="/icons/google-icon.svg" alt="" width="20" height="20" /> Google</span>
+            <span><img src="/icons/telegram.svg" alt="" width="20" height="20" /> Telegram</span>
+            <span><Mail size={20} /> Пошта</span>
+        </div>
+    )
+}
+
+function Eye({ x, y }: { x: number; y: number }) {
+    return (
+        <g transform={`translate(${x} ${y})`}>
+            <rect width="7" height="7" fill="currentColor" />
+            <rect x="1" y="1" width="5" height="5" fill="#f4f4ef" />
+            <rect x="2" y="2" width="3" height="3" fill="currentColor" />
+        </g>
+    )
+}
+
+// QR-візерунок для зразка сертифіката: три шукачі й детерміновані модулі
+function QR() {
+    const n = 21
+    const cells: [number, number][] = []
+    const finder = (x: number, y: number) => x < 7 && y < 7 || x >= n - 7 && y < 7 || x < 7 && y >= n - 7
+    for (let y = 0; y < n; y++)
+        for (let x = 0; x < n; x++) {
+            if (finder(x, y)) continue
+            if (((x * 7 + y * 13 + x * y) % 5) < 2) cells.push([x, y])
+        }
+    return (
+        <svg viewBox={`-1 -1 ${n + 2} ${n + 2}`} width="96" height="96" aria-hidden="true" shapeRendering="crispEdges">
+            {cells.map(([x, y]) => <rect key={`${x}-${y}`} x={x} y={y} width="1" height="1" fill="currentColor" />)}
+            <Eye x={0} y={0} /><Eye x={n - 7} y={0} /><Eye x={0} y={n - 7} />
+        </svg>
+    )
+}
 
 export default function Landing() {
     return (
-        <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-50 font-display transition-colors duration-300">
-            <title>Безкоштовне навчання в обмін на знання — Synapse</title>
+        <div className="lp">
+            <title>Synapse: обмін уроками між учнями без грошей</title>
             <meta name="description" content="Synapse — українська платформа неформальної освіти з Ірпеня. Навчай інших тому, що знаєш: математиці, англійській, програмуванню — і витрачай зароблені хвилини на власне навчання. Без грошей, з волонтерськими годинами та сертифікатом." />
             <link rel="canonical" href="https://synapse.tel/" />
             <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }} />
 
-            {/* НАВІГАЦІЯ */}
-            <nav className="fixed w-full z-50 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
-                <div className="max-w-6xl mx-auto px-6 h-20 flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 bg-indigo-600 rounded-xl flex items-center justify-center transform rotate-12 shadow-lg shadow-indigo-500/30">
-                            <span className="text-white font-extrabold text-xl -rotate-12">S</span>
+            <SiteNav />
+
+            <main id="top">
+                <section className="hero lp-hero" data-enter>
+                    <div className="wrap lp-wrap">
+                    <div className="hero-text lp-enter">
+                        <p className="lp-hero__note" style={{ ["--i" as string]: 0 }}>120 хвилин на балансі одразу після реєстрації</p>
+                        <h1 style={{ ["--i" as string]: 1 }}>Обмін уроками між учнями, без грошей</h1>
+                        <p className="hero__lead lp-lead" style={{ ["--i" as string]: 2 }}>
+                            Навчи когось того, що знаєш сам, і отримай хвилини. Витрать їх на заняття в іншого
+                            ментора: година твого часу за годину чужого.
+                        </p>
+                        <div className="lp-btn-row" style={{ ["--i" as string]: 3 }}>
+                            <Link to="/register" className="btn lp-btn lp-btn--primary">Створити акаунт <Arrow /></Link>
+                            <a href="#yak-pracuye" className="btn lp-btn lp-btn--secondary">Подивитися, як це працює</a>
                         </div>
-                        <span className="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white uppercase">Synapse</span>
+                        <div className="hero__window frame lp-hero__sheet lp-sheet-ground" data-visual style={{ ["--i" as string]: 4 }}>
+                            <HeroApp />
+                        </div>
                     </div>
-                    <div className="flex items-center gap-2 sm:gap-4">
-                        <a href="#faq" className="hidden md:inline-block text-sm font-semibold text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">
-                            Питання
-                        </a>
-                        <Link to="/login">
-                            <Button variant="ghost" className="font-bold text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 hidden sm:inline-flex">
-                                Увійти
-                            </Button>
-                        </Link>
-                        <Link to="/register">
-                            <Button className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold shadow-md">
-                                Приєднатися
-                            </Button>
-                        </Link>
                     </div>
-                </div>
-            </nav>
+                </section>
 
-            {/* ГОЛОВНИЙ ЕКРАН */}
-            <section className="relative pt-36 pb-20 px-6 overflow-hidden">
-                {/* Мотив синапсу: вузли та зв'язки між ними. Декоративний. */}
-                <svg
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 w-full h-full text-indigo-600 dark:text-indigo-400 opacity-[0.12] dark:opacity-[0.18]"
-                    viewBox="0 0 1200 600"
-                    preserveAspectRatio="xMidYMid slice"
-                >
-                    <g stroke="currentColor" strokeWidth="1.5" fill="none">
-                        <path d="M90 140 L300 90 L520 170 L760 110 L980 190 L1130 130" />
-                        <path d="M120 430 L340 480 L560 400 L800 470 L1020 390 L1160 450" />
-                        <path d="M300 90 L340 480" />
-                        <path d="M520 170 L560 400" />
-                        <path d="M760 110 L800 470" />
-                        <path d="M980 190 L1020 390" />
-                    </g>
-                    <g fill="currentColor">
-                        {NODES.map(([x, y]) => (
-                            <circle key={`${x}-${y}`} cx={x} cy={y} r="6" />
-                        ))}
-                    </g>
-                </svg>
-
-                <div className="relative max-w-4xl mx-auto text-center space-y-7">
-                    <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-indigo-100 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300 font-bold text-sm border border-indigo-200 dark:border-indigo-800/50">
-                        <span className="relative flex h-2.5 w-2.5">
-                            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-indigo-400 opacity-75"></span>
-                            <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-indigo-500"></span>
-                        </span>
-                        Перша P2P освітня платформа в Україні
-                    </div>
-
-                    <h1 className="text-4xl sm:text-5xl md:text-6xl font-extrabold tracking-tight leading-[1.08]">
-                        Безкоштовне навчання в обмін на{" "}
-                        <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-600 to-blue-500">твої знання</span>
-                    </h1>
-
-                    <p className="text-lg md:text-xl text-slate-600 dark:text-slate-400 max-w-3xl mx-auto leading-relaxed">
-                        Synapse — платформа неформальної освіти з Ірпеня. Навчай інших тому, що знаєш добре:
-                        математиці, англійській, програмуванню чи грі на гітарі. За кожне проведене заняття
-                        отримуєш хвилини — і витрачаєш їх на власне навчання в інших. Між користувачами
-                        гроші не ходять узагалі: валюта тут — час.
-                    </p>
-
-                    <div className="flex flex-col sm:flex-row gap-3 justify-center pt-2">
-                        <Link to="/register">
-                            <Button size="lg" className="w-full sm:w-auto h-14 px-8 text-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold shadow-xl shadow-indigo-600/20">
-                                Почати безкоштовно
-                            </Button>
-                        </Link>
-                        <a href="#yak-pracuye">
-                            <Button size="lg" variant="outline" className="w-full sm:w-auto h-14 px-8 text-lg font-bold border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800">
-                                Як це працює
-                            </Button>
-                        </a>
-                    </div>
-
-                    {/* Тільки перевірені факти — жодної вигаданої статистики */}
-                    <dl className="flex flex-wrap justify-center gap-x-8 gap-y-3 pt-6 text-sm">
-                        {[
-                            ["120 хвилин", "на старт, одразу"],
-                            ["0 ₴", "за навчання й обмін"],
-                            ["QR-сертифікат", "за волонтерські години"],
-                        ].map(([big, small]) => (
-                            <div key={big} className="flex items-baseline gap-2">
-                                <dt className="font-extrabold text-slate-900 dark:text-white">{big}</dt>
-                                <dd className="text-slate-500 dark:text-slate-400">{small}</dd>
-                            </div>
-                        ))}
-                    </dl>
-                </div>
-            </section>
-
-            {/* НАПРЯМКИ */}
-            <section className="py-20 px-6 bg-white dark:bg-slate-900 border-y border-slate-200 dark:border-slate-800">
-                <div className="max-w-5xl mx-auto">
-                    <div className="max-w-2xl mb-10">
-                        <h2 className="text-3xl md:text-4xl font-extrabold mb-4">Чому можна навчати і що вивчати</h2>
-                        <p className="text-lg text-slate-600 dark:text-slate-400 leading-relaxed">
-                            Будь-якій навичці, яку ти знаєш краще за інших. Ось напрямки, які учні обмінюють
-                            найчастіше — але список не закритий: якщо вмієш щось своє, просто додай його.
+                <section id="napryamky" className="lp-sec" style={{ ["--hm" as string]: 2 }}>
+                    <div className="wrap lp-wrap">
+                        <h2>Чого вчать одне одного на Synapse. <span className="muted">Свій напрямок можна додати.</span></h2>
+                        <nav className="lp-dirs" aria-label="Напрямки">
+                            {SKILLS.map((s) => (
+                                <Link key={s.slug} to={`/skills/${s.slug}`}>{s.name}<Arrow /></Link>
+                            ))}
+                        </nav>
+                        <p className="lp-dirs__note">
+                            Платформа молода, тож більшість напрямків ще чекають на першого ментора. Займеш вільну
+                            нішу — і перші учні знайдуть саме тебе.
                         </p>
                     </div>
+                </section>
 
-                    <ul className="flex flex-wrap gap-2.5">
-                        {SKILLS.map((s) => (
-                            <li key={s.slug}>
-                                <Link
-                                    to={`/skills/${s.slug}`}
-                                    className="inline-block px-4 py-2 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-semibold text-sm border border-slate-200 dark:border-slate-700 hover:border-indigo-500 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors"
-                                >
-                                    {s.name}
-                                </Link>
-                            </li>
-                        ))}
-                        <li>
-                            <Link
-                                to="/skills"
-                                className="inline-block px-4 py-2 rounded-full bg-indigo-50 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300 font-semibold text-sm border border-dashed border-indigo-300 dark:border-indigo-700 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 transition-colors"
-                            >
-                                усі напрямки →
-                            </Link>
-                        </li>
-                    </ul>
-
-                    <p className="mt-8 text-slate-600 dark:text-slate-400 leading-relaxed max-w-2xl">
-                        <strong className="text-slate-900 dark:text-white">Платформа молода</strong> — більшість
-                        напрямків досі чекають на свого першого ментора. Якщо ти заповниш вільну нішу, перші
-                        учні знайдуть саме тебе.
-                    </p>
-                </div>
-            </section>
-
-            {/* ЯК ЦЕ ПРАЦЮЄ */}
-            <section id="yak-pracuye" className="py-24 px-6 scroll-mt-20">
-                <div className="max-w-6xl mx-auto">
-                    <div className="text-center mb-14 max-w-2xl mx-auto">
-                        <h2 className="text-3xl md:text-4xl font-extrabold mb-4">Як працює економіка часу</h2>
-                        <p className="text-lg text-slate-500 dark:text-slate-400">
-                            Без оплат між користувачами. Тільки твої знання і час, захищені системою ескроу.
-                        </p>
-                    </div>
-
-                    <ol className="grid grid-cols-1 md:grid-cols-3 gap-8">
-                        {STEPS.map((step, i) => (
-                            <li
-                                key={step.title}
-                                className={`bg-white dark:bg-slate-900 p-8 rounded-3xl border border-slate-200 dark:border-slate-800 transition-colors ${step.ring}`}
-                            >
-                                <div className="w-14 h-14 mb-6 rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-3xl">
-                                    {step.icon}
+                <section id="yak-pracuye" className="lp-sec" style={{ ["--hm" as string]: 2 }}>
+                    <div className="wrap lp-wrap">
+                        <h2>Як рахуються хвилини. <span className="muted">Гроші між учнями не ходять.</span></h2>
+                        <ol className="lp-steps">
+                            <li className="lp-card">
+                                <div className="lp-card__ui" data-ui aria-hidden="true">
+                                    <div className="lp-field"><small>Що навчиш</small><span>Алгебра, 7–9 клас</span></div>
+                                    <div className="lp-field"><small>Ціна заняття</small><span>60 хв</span></div>
+                                    <div className="lp-field"><small>Де</small><span>Google Meet</span></div>
                                 </div>
-                                <h3 className="text-xl font-bold mb-3">
-                                    <span className="text-indigo-600 dark:text-indigo-400 tabular-nums">{i + 1}.</span> {step.title}
-                                </h3>
-                                <p className="text-slate-600 dark:text-slate-400 leading-relaxed">{step.text}</p>
+                                <span className="lp-card__n">Крок 1</span>
+                                <h3>Опиши, чого можеш навчити</h3>
+                                <p className="lp-soft">Предмет, клас чи рівень і ціна заняття у хвилинах. Ціну ставиш сам, типове заняття — 60 хвилин.</p>
                             </li>
-                        ))}
-                    </ol>
-                </div>
-            </section>
+                            <li className="lp-card">
+                                <div className="lp-card__ui" data-ui aria-hidden="true">
+                                    <span className="lp-chip lp-chip--pen" style={{ alignSelf: "flex-start" }}><Lock size={13} /> 60 хв заморожено</span>
+                                    <div className="lp-field"><small>Ти</small><span><Check size={15} style={{ display: "inline", color: "#1d6b34" }} /> підтвердив</span></div>
+                                    <div className="lp-field"><small>Максим</small><span><Check size={15} style={{ display: "inline", color: "#1d6b34" }} /> підтвердив</span></div>
+                                </div>
+                                <span className="lp-card__n">Крок 2</span>
+                                <h3>Проведи заняття онлайн</h3>
+                                <p className="lp-soft">Учень відгукується, ви домовляєтесь про час і зустрічаєтесь у Google Meet. Хвилини чекають, поки обидва не підтвердять.</p>
+                            </li>
+                            <li className="lp-card">
+                                <div className="lp-card__ui" data-ui aria-hidden="true">
+                                    <small className="muted">Баланс</small>
+                                    <span className="lp-big">180 хв</span>
+                                    <div className="lp-bar"><i /></div>
+                                    <small className="muted">12 з 30 годин до сертифіката</small>
+                                </div>
+                                <span className="lp-card__n">Крок 3</span>
+                                <h3>Витрать хвилини або збережи години</h3>
+                                <p className="lp-soft">Хвилини йдуть на твоє навчання в інших менторів. Проведені години стають волонтерськими й потрапляють у сертифікат.</p>
+                            </li>
+                        </ol>
+                    </div>
+                </section>
 
-            {/* ДОВІРА */}
-            <section className="py-24 px-6 bg-white dark:bg-slate-900 border-y border-slate-200 dark:border-slate-800">
-                <div className="max-w-6xl mx-auto flex flex-col lg:flex-row items-start gap-16">
-                    <div className="w-full lg:w-1/2 space-y-8">
-                        <h2 className="text-3xl md:text-4xl font-extrabold">Чому цьому можна довіряти</h2>
-                        <ul className="space-y-6">
-                            {TRUST.map((f) => (
-                                <li key={f.title} className="flex gap-4">
-                                    <div className={`w-11 h-11 shrink-0 rounded-2xl flex items-center justify-center text-lg font-bold ${f.tone}`}>
-                                        ✓
+                <section id="bezpeka" className="lp-sec lp-dark" style={{ ["--hm" as string]: 2 }}>
+                    <div className="wrap lp-wrap">
+                        <h2>Що захищає учня і його хвилини.</h2>
+                        <div className="lp-split">
+                            <ul className="lp-split__text lp-rows">
+                                {TRUST.map((f) => (
+                                    <li key={f.title}>
+                                        <h3>{f.title}</h3>
+                                        <p>{f.text}</p>
+                                    </li>
+                                ))}
+                            </ul>
+                            <div className="lp-split__art">
+                                <div className="lp-cert" role="img" aria-label="Сертифікат Synapse: номер, ім'я, 30 годин волонтерського навчання і QR-код для перевірки">
+                                    <div className="lp-cert__head">
+                                        <span className="lp-wordmark">synapse</span>
+                                        <span className="muted" style={{ fontSize: 14, fontVariantNumeric: "tabular-nums" }}>№ SYN-2026-04187</span>
                                     </div>
                                     <div>
-                                        <h3 className="text-lg font-bold mb-1">{f.title}</h3>
-                                        <p className="text-slate-600 dark:text-slate-400 leading-relaxed">{f.text}</p>
+                                        <p className="muted" style={{ fontSize: 14 }}>Сертифікат про здобуття неформальної освіти</p>
+                                        <p className="lp-cert__name" style={{ marginTop: 8 }}>Марія Коваль</p>
                                     </div>
-                                </li>
-                            ))}
-                        </ul>
-                    </div>
-
-                    <div className="w-full lg:w-1/2 relative">
-                        <div className="absolute inset-0 bg-gradient-to-tr from-indigo-500 to-blue-500 blur-[100px] opacity-20 dark:opacity-30 rounded-full"></div>
-                        <figure className="relative bg-white dark:bg-slate-950 p-8 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl">
-                            <div className="border-b border-slate-100 dark:border-slate-800 pb-6 mb-6 text-center">
-                                <h3 className="font-extrabold text-2xl uppercase tracking-widest text-indigo-900 dark:text-indigo-400">Сертифікат</h3>
-                                <p className="text-sm text-slate-500 uppercase">Про здобуття неформальної освіти</p>
-                            </div>
-                            <div className="space-y-4">
-                                <div className="h-3.5 bg-slate-100 dark:bg-slate-800 rounded w-3/4 mx-auto"></div>
-                                <div className="h-8 bg-slate-200 dark:bg-slate-700 rounded w-full mx-auto"></div>
-                                <div className="flex justify-center pt-4">
-                                    <div className="text-center">
-                                        <span className="block text-4xl font-extrabold text-indigo-600 dark:text-indigo-400 tabular-nums">30</span>
-                                        <span className="text-xs font-bold text-slate-400 tracking-widest">ГОДИН</span>
+                                    <div className="lp-cert__hours">
+                                        <span className="lp-big">30 год</span>
+                                        <span className="muted">волонтерського навчання</span>
+                                    </div>
+                                    <dl>
+                                        <div style={{ display: "flex", gap: 8 }}><dt>Напрямки</dt><dd>математика, англійська мова</dd></div>
+                                        <div style={{ display: "flex", gap: 8 }}><dt>Період</dt><dd>вересень — грудень 2026</dd></div>
+                                    </dl>
+                                    <div className="lp-cert__foot">
+                                        <span className="muted" style={{ fontSize: 14, maxWidth: "22ch" }}>Скануй код, щоб перевірити номер і години</span>
+                                        <QR />
                                     </div>
                                 </div>
-                                <div className="flex justify-between items-end pt-6">
-                                    <div className="w-16 h-16 bg-slate-100 dark:bg-slate-800 rounded-lg flex items-center justify-center text-xs text-slate-400">QR</div>
-                                    <div className="w-24 h-1 border-b-2 border-slate-800 dark:border-slate-500"></div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section id="faq" className="lp-sec lp-g2" style={{ ["--h" as string]: 2, ["--hm" as string]: 2 }}>
+                    <div className="wrap lp-wrap">
+                        {/* Два екрани по три питання: другий починається на своєму екрані */}
+                        {[FAQ.slice(0, 3), FAQ.slice(3)].map((group, g) => (
+                            <div key={g}>
+                                {g === 0 && <h2>Питання батьків і учнів.</h2>}
+                                <div className="lp-faq">
+                                    {group.map((f) => (
+                                        <div key={f.q}>
+                                            <div className="lp-faq__q">
+                                                <h3>{f.q}</h3>
+                                                {f.q === "Як зареєструватися?" && <SignInOptions />}
+                                            </div>
+                                            <p>{f.a}</p>
+                                        </div>
+                                    ))}
                                 </div>
                             </div>
-                            <figcaption className="mt-6 text-center text-xs text-slate-400 dark:text-slate-500">
-                                Зразок. Реальний сертифікат формується з підтверджених годин.
-                            </figcaption>
-                        </figure>
-                    </div>
-                </div>
-            </section>
-
-            {/* ПИТАННЯ ТА ВІДПОВІДІ */}
-            <section id="faq" className="py-24 px-6 scroll-mt-20">
-                <div className="max-w-3xl mx-auto">
-                    <h2 className="text-3xl md:text-4xl font-extrabold mb-10">Питання та відповіді</h2>
-                    <div className="space-y-3">
-                        {FAQ.map((f, i) => (
-                            <details
-                                key={f.q}
-                                open={i === 0}
-                                className="group bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden"
-                            >
-                                <summary className="cursor-pointer list-none px-6 py-5 flex items-center justify-between gap-4 font-bold text-lg hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">
-                                    {f.q}
-                                    <span className="shrink-0 text-indigo-600 dark:text-indigo-400 text-2xl leading-none transition-transform group-open:rotate-45">
-                                        +
-                                    </span>
-                                </summary>
-                                <p className="px-6 pb-6 -mt-1 text-slate-600 dark:text-slate-400 leading-relaxed">{f.a}</p>
-                            </details>
                         ))}
                     </div>
-                </div>
-            </section>
+                </section>
+            </main>
 
-            {/* ЗАКЛИК */}
-            <section className="py-24 bg-indigo-600 dark:bg-indigo-900 text-white text-center px-6 relative overflow-hidden">
-                <div
-                    aria-hidden="true"
-                    className="absolute inset-0 opacity-[0.15]"
-                    style={{
-                        backgroundImage: "radial-gradient(circle at 1px 1px, #fff 1.5px, transparent 0)",
-                        backgroundSize: "28px 28px",
-                    }}
-                ></div>
-                <div className="max-w-3xl mx-auto relative z-10 space-y-7">
-                    <h2 className="text-3xl md:text-5xl font-extrabold tracking-tight">
-                        Стань першим ментором у своєму напрямку
-                    </h2>
-                    <p className="text-lg md:text-xl text-indigo-100 leading-relaxed">
-                        Зараз на Synapse майже вільно: більшість предметів ще не мають жодного ментора.
-                        Хто прийде першим — отримає перших учнів і перші волонтерські години.
-                    </p>
-                    <Link to="/register" className="inline-block pt-2">
-                        <Button size="lg" className="h-16 px-8 text-lg md:text-xl font-bold bg-white text-indigo-600 hover:bg-slate-100 shadow-2xl">
-                            Створити акаунт — 120 хвилин у подарунок
-                        </Button>
-                    </Link>
-                </div>
-            </section>
-
-            {/* ПІДВАЛ */}
-            <footer className="bg-slate-900 text-slate-400 py-12">
-                <div className="max-w-6xl mx-auto px-6 flex flex-col md:flex-row justify-between items-center gap-5 text-center md:text-left">
-                    <div className="flex items-center gap-2">
-                        <div className="w-6 h-6 bg-indigo-500 rounded flex items-center justify-center transform rotate-12">
-                            <span className="text-white font-extrabold text-xs -rotate-12">S</span>
+            <footer className="closing lp-closing">
+                <div className="wrap lp-wrap">
+                    <div className="lp-close">
+                        <h2 className="lp-close__title">Почни зі 120 хвилин на балансі.</h2>
+                        <div className="lp-btn-row">
+                            <Link to="/register" className="btn lp-btn lp-btn--primary">Створити акаунт <Arrow /></Link>
                         </div>
-                        <span className="text-xl font-extrabold tracking-tight text-white uppercase">Synapse</span>
                     </div>
-                    <p className="text-sm">
-                        © {new Date().getFullYear()} Освітня ініціатива Synapse · Ірпінь, Україна
-                    </p>
-                    <div className="flex gap-4">
-                        <Link to="/terms" className="hover:text-white transition-colors">Правила</Link>
-                        <Link to="/privacy" className="hover:text-white transition-colors">Конфіденційність</Link>
-                    </div>
+                    <FooterDirectory />
                 </div>
             </footer>
         </div>

@@ -1,9 +1,10 @@
 import React, { useEffect, useState, useRef, Fragment } from "react"
+import { avatarFallback } from "@/lib/avatar"
 import { useParams, useNavigate, useLocation } from "react-router-dom"
 import { Card, CardHeader, CardTitle, CardContent, CardFooter } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input" // ДОДАНО ІМПОРТ INPUT
-import { ShieldAlert, ArrowLeft } from "lucide-react"
+import { ShieldAlert, ArrowLeft, AlertTriangle } from "lucide-react"
 import toast from 'react-hot-toast'
 import { useWebSocket } from "../contexts/WebSocketContext"
 import { API_URL } from "@/lib/api"
@@ -282,7 +283,7 @@ export default function Chat() {
                 method: "DELETE", headers: { "Authorization": `Bearer ${token}` }
             });
             if (res.ok) {
-                toast.success("🗑 Чат видалено!");
+                toast.success("Чат видалено!");
                 setContacts(prev => prev.filter(c => c.partner_id !== confirmModal.partnerId));
                 setConfirmModal(null);
                 navigate('/chat');
@@ -292,7 +293,7 @@ export default function Chat() {
 
     const currentPartner = contacts.find(c => c.partner_id === partnerId)
     const displayName = currentPartner?.partner_name || initialPartnerName || "Співрозмовник"
-    const displayAvatar = currentPartner?.partner_avatar || initialPartnerAvatar || `https://ui-avatars.com/api/?name=${displayName}&background=c7d2fe&color=3730a3`
+    const displayAvatar = currentPartner?.partner_avatar || initialPartnerAvatar || avatarFallback(displayName)
     const isBlocked = currentPartner?.is_blocked;
     const isPinned = currentPartner?.is_pinned;
 
@@ -308,7 +309,7 @@ export default function Chat() {
                         className="bg-white dark:bg-slate-900 rounded-2xl p-8 max-w-md w-full shadow-2xl border border-slate-200 dark:border-slate-800 animate-in zoom-in-95">
                         <div className="flex items-center gap-3 mb-4">
                             <div
-                                className="w-12 h-12 rounded-full bg-red-100 dark:bg-red-900/50 flex items-center justify-center text-red-600 dark:text-red-400 text-2xl">⚠️
+                                className="w-12 h-12 rounded-full bg-red-100 dark:bg-red-900/50 flex items-center justify-center text-red-600 dark:text-red-400 "><AlertTriangle className="w-6 h-6" aria-hidden="true" />
                             </div>
                             <h3 className="text-2xl font-black text-slate-900 dark:text-white">Підтвердження</h3>
                         </div>
@@ -365,7 +366,7 @@ export default function Chat() {
                             setReplyingTo(null);
                             setContextMenu(null);
                         }}
-                                className="w-full text-left px-2 py-1.5 text-sm hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 font-medium rounded-md">✏️
+                                className="w-full text-left px-2 py-1.5 text-sm hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 font-medium rounded-md">
                             Редагувати</button>
                     )}
                 </div>
@@ -377,13 +378,13 @@ export default function Chat() {
                     className={`w-full md:w-1/3 ${partnerId ? "hidden" : "flex"} md:flex flex-col shadow-sm border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden`}>
                     <CardHeader
                         className="bg-slate-100 dark:bg-slate-800/50 border-b border-slate-200 dark:border-slate-800 py-4 space-y-4">
-                        <CardTitle className="text-lg text-slate-800 dark:text-slate-100">💬 Мої діалоги</CardTitle>
+                        <CardTitle className="text-lg text-slate-800 dark:text-slate-100">Мої діалоги</CardTitle>
 
                         {/* ПОЛЕ ПОШУКУ */}
                         <div className="relative">
                             <Input
                                 type="text"
-                                placeholder="🔍 Знайти за нікнеймом..."
+                                placeholder="Знайти за нікнеймом..."
                                 value={searchQuery}
                                 onChange={(e) => handleSearch(e.target.value)}
                                 className="w-full bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 h-10"
@@ -397,7 +398,7 @@ export default function Chat() {
                                     ) : (
                                         searchResults.map(u => (
                                             <div key={u.id} onClick={() => handleStartChat(u.id)} className="flex items-center gap-3 p-3 hover:bg-slate-100 dark:hover:bg-slate-700 cursor-pointer transition-colors border-b border-slate-100 dark:border-slate-700 last:border-0">
-                                                <img src={u.avatar_url || `https://ui-avatars.com/api/?name=${u.username}&background=c7d2fe&color=3730a3`} className="w-8 h-8 rounded-full object-cover" alt="ava" />
+                                                <img src={u.avatar_url || avatarFallback(u.username)} className="w-8 h-8 rounded-full object-cover" alt="ava" />
                                                 <span className="font-bold text-sm text-slate-800 dark:text-slate-200 truncate">{u.username}</span>
                                             </div>
                                         ))
@@ -420,19 +421,19 @@ export default function Chat() {
                                         className={`flex items-center gap-3 p-4 border-b border-slate-100 dark:border-slate-800/50 cursor-pointer transition-colors ${partnerId === c.partner_id ? 'bg-indigo-50 dark:bg-indigo-900/20 border-l-4 border-l-indigo-600' : 'hover:bg-slate-50 dark:hover:bg-slate-800/50 border-l-4 border-l-transparent'}`}
                                     >
                                         <img
-                                            src={c.partner_avatar || `https://ui-avatars.com/api/?name=${c.partner_name}&background=c7d2fe&color=3730a3`}
+                                            src={c.partner_avatar || avatarFallback(c.partner_name)}
                                             alt="ava" className="w-12 h-12 rounded-full object-cover"/>
                                         <div className="flex-1 overflow-hidden">
                                             <div className="flex justify-between items-baseline mb-1">
                                                 <h4 className={`truncate flex items-center gap-1 ${hasUnread ? 'font-black text-indigo-700 dark:text-indigo-400' : 'font-bold text-slate-900 dark:text-slate-100'}`}>
-                                                    {c.is_pinned && <span className="text-xs">📌</span>}
+                                                    {c.is_pinned && <span className="text-xs"></span>}
                                                     {c.partner_name}
                                                 </h4>
                                                 <div className="flex items-center gap-2">
                                                     {hasUnread && <span
-                                                        className="bg-red-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">{c.unread_count}</span>}
+                                                        className="bg-red-500 text-white text-xs font-bold px-1.5 py-0.5 rounded-full">{c.unread_count}</span>}
                                                     <span
-                                                        className={`text-[10px] whitespace-nowrap ${hasUnread ? 'text-indigo-600 dark:text-indigo-400 font-bold' : 'text-slate-400'}`}>
+                                                        className={`text-xs whitespace-nowrap ${hasUnread ? 'text-indigo-600 dark:text-indigo-400 font-bold' : 'text-slate-400'}`}>
                                                         {new Date(c.last_message_at).toLocaleTimeString('uk-UA', {
                                                             hour: '2-digit',
                                                             minute: '2-digit'
@@ -496,7 +497,7 @@ export default function Chat() {
                                             className="absolute right-0 mt-2 w-64 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-xl rounded-xl py-2 z-50 animate-in fade-in zoom-in-95">
                                             <button onClick={handlePinChat}
                                                     className="w-full text-left px-4 py-2.5 text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 font-bold transition-colors">
-                                                {isPinned ? "📌 Відкріпити чат" : "📌 Закріпити чат"}
+                                                {isPinned ? "Відкріпити чат" : "Закріпити чат"}
                                             </button>
                                             <hr className="border-slate-200 dark:border-slate-700 my-1"/>
                                             <button onClick={() => {
@@ -508,11 +509,11 @@ export default function Chat() {
                                                 });
                                             }}
                                                     className="w-full text-left px-4 py-2.5 text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 font-bold transition-colors">
-                                                🗑 Видалити чат
+                                                Видалити чат
                                             </button>
                                             <button onClick={handleBlockClick}
                                                     className="w-full text-left px-4 py-2.5 text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 font-bold transition-colors">
-                                                {isBlocked ? "✅ Розблокувати користувача" : "🚫 Заблокувати користувача"}
+                                                {isBlocked ? "Розблокувати користувача" : "Заблокувати користувача"}
                                             </button>
                                         </div>
                                     )}
@@ -534,7 +535,7 @@ export default function Chat() {
 
                                 {messages.length === 0 ? (
                                     <div className="h-full flex items-center justify-center text-slate-400">Напишіть
-                                        перше повідомлення 👋</div>
+                                        перше повідомлення </div>
                                 ) : (
                                     (() => {
                                         let lastDate = "";
@@ -570,7 +571,7 @@ export default function Chat() {
                                                     {showDateDivider && (
                                                         <div className="flex justify-center my-6">
                                                             <span
-                                                                className="bg-slate-200 dark:bg-slate-800 text-slate-500 dark:text-slate-400 text-[10px] font-bold px-4 py-1 rounded-full uppercase tracking-widest shadow-sm">
+                                                                className="bg-slate-200 dark:bg-slate-800 text-slate-500 dark:text-slate-400 text-xs font-bold px-4 py-1 rounded-full shadow-sm">
                                                                 {dateLabel}
                                                             </span>
                                                         </div>
@@ -604,14 +605,14 @@ export default function Chat() {
                                                                 className={`flex items-center justify-end gap-1 mt-1 ${isMe ? 'text-indigo-200' : 'text-slate-400'}`}>
                                                                 {msg.is_edited && <span
                                                                     className="text-[9px] italic mr-1">(редаговано)</span>}
-                                                                <p className="text-[10px]">
+                                                                <p className="text-xs">
                                                                     {new Date(msg.created_at).toLocaleTimeString('uk-UA', {
                                                                         hour: '2-digit',
                                                                         minute: '2-digit'
                                                                     })}
                                                                 </p>
                                                                 {isMe && <span
-                                                                    className="text-[10px] font-bold tracking-tighter ml-1">{msg.is_read ? "✓✓" : "✓"}</span>}
+                                                                    className="text-xs font-bold tracking-tighter ml-1">{msg.is_read ? "✓✓" : "✓"}</span>}
                                                             </div>
                                                         </div>
                                                     </div>
@@ -628,7 +629,7 @@ export default function Chat() {
                                 {editingMsgId && (
                                     <div
                                         className="w-full bg-slate-100 dark:bg-slate-800 px-4 py-2 flex justify-between items-center text-sm border-b border-slate-200 dark:border-slate-700">
-                                        <span className="text-indigo-600 dark:text-indigo-400 font-bold">✏️ Редагування повідомлення...</span>
+                                        <span className="text-indigo-600 dark:text-indigo-400 font-bold">Редагування повідомлення...</span>
                                         <button onClick={() => {
                                             setEditingMsgId(null);
                                             setNewMessage("");
@@ -686,7 +687,7 @@ export default function Chat() {
                     ) : (
                         <div
                             className="flex-1 flex items-center justify-center text-slate-500 bg-slate-50 dark:bg-slate-950/50">
-                            👈 Оберіть діалог зліва, щоб розпочати спілкування
+                            Оберіть діалог зліва, щоб розпочати спілкування
                         </div>
                     )}
                 </Card>

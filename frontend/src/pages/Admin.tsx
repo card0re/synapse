@@ -283,7 +283,7 @@ export default function Admin() {
                         </div>
                         <div>
                             <h1 className="text-3xl font-black text-slate-900 dark:text-white">System Cell Amar</h1>
-                            <p className="text-sm text-slate-500 font-medium tracking-wide uppercase">Глобальний менеджер платформи</p>
+                            <p className="text-sm text-slate-500 font-medium tracking-wide ">Глобальний менеджер платформи</p>
                         </div>
                     </div>
                 </div>
@@ -315,35 +315,35 @@ export default function Admin() {
                 {activeTab === 'dashboard' && stats && (
                     <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                            <Card className="border-none shadow-sm bg-gradient-to-br from-white to-slate-50 dark:from-slate-900 dark:to-slate-800/50 relative overflow-hidden">
+                            <Card className="border-none shadow-sm bg-white dark:bg-slate-900 relative overflow-hidden">
                                 <div className="absolute top-0 right-0 p-4 opacity-10"><Users size={80} /></div>
                                 <CardContent className="p-6">
-                                    <p className="text-sm font-bold text-slate-500 uppercase tracking-wider mb-2">Користувачі</p>
+                                    <p className="text-sm font-bold text-slate-500 mb-2">Користувачі</p>
                                     <h3 className="text-4xl font-black text-slate-800 dark:text-white">{stats.total_users}</h3>
                                 </CardContent>
                             </Card>
 
-                            <Card className="border-none shadow-sm bg-gradient-to-br from-white to-slate-50 dark:from-slate-900 dark:to-slate-800/50 relative overflow-hidden">
+                            <Card className="border-none shadow-sm bg-white dark:bg-slate-900 relative overflow-hidden">
                                 <div className="absolute top-0 right-0 p-4 opacity-10 text-indigo-500"><BookOpen size={80} /></div>
                                 <CardContent className="p-6">
-                                    <p className="text-sm font-bold text-slate-500 uppercase tracking-wider mb-2">Активні навички</p>
+                                    <p className="text-sm font-bold text-slate-500 mb-2">Активні навички</p>
                                     <h3 className="text-4xl font-black text-indigo-600 dark:text-indigo-400">{stats.total_skills}</h3>
                                 </CardContent>
                             </Card>
 
-                            <Card className="border-none shadow-sm bg-gradient-to-br from-white to-slate-50 dark:from-slate-900 dark:to-slate-800/50 relative overflow-hidden">
+                            <Card className="border-none shadow-sm bg-white dark:bg-slate-900 relative overflow-hidden">
                                 <div className="absolute top-0 right-0 p-4 opacity-10 text-green-500"><TrendingUp size={80} /></div>
                                 <CardContent className="p-6">
-                                    <p className="text-sm font-bold text-slate-500 uppercase tracking-wider mb-2">Всього угод</p>
+                                    <p className="text-sm font-bold text-slate-500 mb-2">Всього угод</p>
                                     <h3 className="text-4xl font-black text-green-600 dark:text-green-400">{stats.total_deals}</h3>
                                     <p className="text-xs font-bold text-slate-400 mt-2">Успішних: {stats.completed_deals}</p>
                                 </CardContent>
                             </Card>
 
-                            <Card className="border-none shadow-sm bg-gradient-to-br from-indigo-500 to-blue-600 text-white relative overflow-hidden lg:col-span-2">
+                            <Card className="border-none shadow-sm bg-indigo-600 text-white relative overflow-hidden lg:col-span-2">
                                 <div className="absolute top-0 right-0 p-4 opacity-20"><Wallet size={120} /></div>
                                 <CardContent className="p-6 relative z-10 flex flex-col justify-center h-full">
-                                    <p className="text-sm font-bold text-indigo-100 uppercase tracking-wider mb-2">Економіка: Хвилин в обігу</p>
+                                    <p className="text-sm font-bold text-indigo-100 mb-2">Економіка: Хвилин в обігу</p>
                                     <h3 className="text-5xl font-black">{stats.total_circulating} <span className="text-2xl font-medium text-indigo-200">хв</span></h3>
                                     <div className="mt-4">
                                         <div className="flex justify-between text-xs font-bold text-indigo-100 mb-1">
@@ -357,10 +357,10 @@ export default function Admin() {
                                 </CardContent>
                             </Card>
 
-                            <Card className="border-none shadow-sm bg-gradient-to-br from-amber-500 to-orange-500 text-white relative overflow-hidden">
+                            <Card className="border-none shadow-sm bg-slate-950 dark:bg-slate-800 text-white relative overflow-hidden">
                                 <div className="absolute top-0 right-0 p-4 opacity-20"><Lock size={80} /></div>
                                 <CardContent className="p-6 relative z-10">
-                                    <p className="text-sm font-bold text-amber-100 uppercase tracking-wider mb-2">В Сейфах (Холдінг)</p>
+                                    <p className="text-sm font-bold text-amber-100 mb-2">В Сейфах (Холдінг)</p>
                                     <h3 className="text-4xl font-black">{stats.total_frozen}</h3>
                                     <p className="text-xs font-medium text-amber-100 mt-2">Очікують підтвердження угод</p>
                                 </CardContent>
@@ -391,7 +391,7 @@ export default function Admin() {
                         <CardHeader><CardTitle className="text-slate-800 dark:text-slate-200">Управління користувачами</CardTitle></CardHeader>
                         <CardContent className="overflow-x-auto">
                             <table className="w-full text-sm text-left">
-                                <thead className="text-xs text-slate-500 uppercase bg-slate-50 dark:bg-slate-800/50 dark:text-slate-400">
+                                <thead className="text-xs text-slate-500 bg-slate-50 dark:bg-slate-800/50 dark:text-slate-400">
                                 <tr>
                                     <th className="px-4 py-3 rounded-tl-lg">ID / Ім'я</th>
                                     <th className="px-4 py-3">Контакти</th>
@@ -405,7 +405,7 @@ export default function Admin() {
                                     <tr key={user.id} className="border-b border-slate-100 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/20 transition-colors">
                                         <td className="px-4 py-3">
                                             <div className="font-bold text-slate-900 dark:text-white">{user.username}</div>
-                                            <div className="text-[10px] text-slate-400 font-mono mt-0.5">{user.id.substring(0, 8)}...</div>
+                                            <div className="text-xs text-slate-400 font-mono mt-0.5">{user.id.substring(0, 8)}...</div>
                                         </td>
                                         <td className="px-4 py-3 text-slate-600 dark:text-slate-300">
                                             <div>{user.email || '—'}</div>
@@ -422,7 +422,7 @@ export default function Admin() {
                                         </td>
                                         <td className="px-4 py-3 text-center">
                                             <div className="flex gap-2 justify-center">
-                                                <Button size="sm" variant="outline" onClick={() => setEditingUser(user)} className="h-8 font-bold dark:border-slate-700 dark:text-slate-300 hover:bg-indigo-50 dark:hover:bg-indigo-900/20 text-indigo-600">✏️ Редагувати</Button>
+                                                <Button size="sm" variant="outline" onClick={() => setEditingUser(user)} className="h-8 font-bold dark:border-slate-700 dark:text-slate-300 hover:bg-indigo-50 dark:hover:bg-indigo-900/20 text-indigo-600">Редагувати</Button>
                                                 <Button size="sm" onClick={() => toggleBan(user.id)} className={`h-8 font-bold ${user.is_banned ? 'bg-green-100 text-green-700 hover:bg-green-200' : 'bg-red-100 text-red-700 hover:bg-red-200 dark:bg-red-900/30 dark:text-red-400 dark:hover:bg-red-900/50'}`}>
                                                     {user.is_banned ? 'Розблокувати' : 'Забанити'}
                                                 </Button>
@@ -441,7 +441,7 @@ export default function Admin() {
                         <CardHeader><CardTitle className="text-slate-800 dark:text-slate-200">Оголошення (Навички)</CardTitle></CardHeader>
                         <CardContent className="overflow-x-auto">
                             <table className="w-full text-sm text-left">
-                                <thead className="text-xs text-slate-500 uppercase bg-slate-50 dark:bg-slate-800/50 dark:text-slate-400">
+                                <thead className="text-xs text-slate-500 bg-slate-50 dark:bg-slate-800/50 dark:text-slate-400">
                                 <tr>
                                     <th className="px-4 py-3">Назва</th>
                                     <th className="px-4 py-3">Автор</th>
@@ -461,7 +461,7 @@ export default function Admin() {
                                         </td>
                                         <td className="px-4 py-3 text-center">
                                             <div className="flex gap-2 justify-center">
-                                                <Button size="sm" variant="outline" onClick={() => setEditingSkill(skill)} className="h-8 font-bold dark:border-slate-700 dark:text-slate-300 hover:bg-indigo-50 dark:hover:bg-indigo-900/20 text-indigo-600">✏️ Редагувати</Button>
+                                                <Button size="sm" variant="outline" onClick={() => setEditingSkill(skill)} className="h-8 font-bold dark:border-slate-700 dark:text-slate-300 hover:bg-indigo-50 dark:hover:bg-indigo-900/20 text-indigo-600">Редагувати</Button>
                                                 <Button size="sm" variant="destructive" onClick={() => deleteSkill(skill.id)} className="h-8 font-bold">Видалити</Button>
                                             </div>
                                         </td>
@@ -478,7 +478,7 @@ export default function Admin() {
                         <CardHeader><CardTitle className="text-slate-800 dark:text-slate-200">Всі угоди</CardTitle></CardHeader>
                         <CardContent className="overflow-x-auto">
                             <table className="w-full text-sm text-left">
-                                <thead className="text-xs text-slate-500 uppercase bg-slate-50 dark:bg-slate-800/50 dark:text-slate-400">
+                                <thead className="text-xs text-slate-500 bg-slate-50 dark:bg-slate-800/50 dark:text-slate-400">
                                 <tr>
                                     <th className="px-4 py-3">Оголошення</th>
                                     <th className="px-4 py-3">Учень → Майстер</th>
@@ -494,7 +494,7 @@ export default function Admin() {
                                             {deal.initiator_name} <span className="text-slate-400 px-1">→</span> {deal.master_name}
                                         </td>
                                         <td className="px-4 py-3 text-center">
-                                                <span className={`px-2 py-1 rounded text-xs font-bold uppercase tracking-wider
+                                                <span className={`px-2 py-1 rounded text-xs font-bold  
                                                     ${deal.status === 'completed' ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400' :
                                                     deal.status === 'pending' ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400' :
                                                         deal.status === 'accepted' ? 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-400' :
@@ -504,7 +504,7 @@ export default function Admin() {
                                         </td>
                                         <td className="px-4 py-3 text-center">
                                             <div className="flex gap-2 justify-center">
-                                                <Button size="sm" variant="outline" onClick={() => setEditingDeal(deal)} className="h-8 font-bold dark:border-slate-700 dark:text-slate-300 hover:bg-indigo-50 dark:hover:bg-indigo-900/20 text-indigo-600">✏️ Редагувати</Button>
+                                                <Button size="sm" variant="outline" onClick={() => setEditingDeal(deal)} className="h-8 font-bold dark:border-slate-700 dark:text-slate-300 hover:bg-indigo-50 dark:hover:bg-indigo-900/20 text-indigo-600">Редагувати</Button>
                                                 {deal.status !== 'completed' && deal.status !== 'cancelled' && deal.status !== 'rejected' && (
                                                     <Button size="sm" variant="outline" onClick={() => cancelDeal(deal.id)} className="border-red-200 text-red-500 hover:bg-red-50 h-8 text-xs font-bold">Скасувати примусово</Button>
                                                 )}
@@ -524,7 +524,7 @@ export default function Admin() {
                         <CardHeader><CardTitle className="text-slate-800 dark:text-slate-200">Скарги на розгляд</CardTitle></CardHeader>
                         <CardContent className="overflow-x-auto">
                             <table className="w-full text-sm text-left">
-                                <thead className="text-xs text-slate-500 uppercase bg-slate-50 dark:bg-slate-800/50 dark:text-slate-400">
+                                <thead className="text-xs text-slate-500 bg-slate-50 dark:bg-slate-800/50 dark:text-slate-400">
                                 <tr>
                                     <th className="px-4 py-3">Від кого</th>
                                     <th className="px-4 py-3">На що скарга</th>
@@ -535,13 +535,13 @@ export default function Admin() {
                                 </thead>
                                 <tbody>
                                 {reports.length === 0 ? (
-                                    <tr><td colSpan={5} className="text-center p-8 text-slate-500">Немає нових скарг 🎉</td></tr>
+                                    <tr><td colSpan={5} className="text-center p-8 text-slate-500">Немає нових скарг </td></tr>
                                 ) : (
                                     reports.map(rep => (
                                         <tr key={rep.id} className="border-b border-slate-100 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/20">
                                             <td className="px-4 py-3 font-bold text-slate-900 dark:text-white">{rep.reporter_name}</td>
                                             <td className="px-4 py-3 text-slate-600 dark:text-slate-300">
-                                                <span className="text-xs font-bold uppercase bg-slate-100 dark:bg-slate-800 px-2 py-1 rounded-md mr-2">{rep.target_type}</span>
+                                                <span className="text-xs font-bold bg-slate-100 dark:bg-slate-800 px-2 py-1 rounded-md mr-2">{rep.target_type}</span>
                                                 {rep.target_info}
                                             </td>
                                             <td className="px-4 py-3 font-bold text-red-500">{rep.reason}</td>
@@ -567,7 +567,7 @@ export default function Admin() {
                         <CardHeader><CardTitle className="text-slate-800 dark:text-slate-200">Арбітраж (Спірні угоди)</CardTitle></CardHeader>
                         <CardContent className="overflow-x-auto">
                             <table className="w-full text-sm text-left">
-                                <thead className="text-xs text-slate-500 uppercase bg-slate-50 dark:bg-slate-800/50 dark:text-slate-400">
+                                <thead className="text-xs text-slate-500 bg-slate-50 dark:bg-slate-800/50 dark:text-slate-400">
                                 <tr>
                                     <th className="px-4 py-3">Оголошення</th>
                                     <th className="px-4 py-3">Учень → Майстер</th>
@@ -576,7 +576,7 @@ export default function Admin() {
                                 </thead>
                                 <tbody>
                                 {deals.filter(d => d.status === 'disputed').length === 0 ? (
-                                    <tr><td colSpan={3} className="text-center p-8 text-slate-500">Немає відкритих спорів 🎉</td></tr>
+                                    <tr><td colSpan={3} className="text-center p-8 text-slate-500">Немає відкритих спорів </td></tr>
                                 ) : (
                                     deals.filter(d => d.status === 'disputed').map(deal => (
                                         <tr key={deal.id} className="border-b border-slate-100 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/20">
@@ -634,7 +634,7 @@ export default function Admin() {
                                             <p className="text-xs text-slate-400 font-medium mt-3">{new Date(item.created_at).toLocaleString('uk-UA')}</p>
                                         </div>
                                         <div className="flex gap-2 w-full md:w-auto shrink-0">
-                                            <Button size="sm" variant="outline" onClick={() => setEditingNews(item)} className="h-8 font-bold dark:border-slate-700 dark:text-slate-300 hover:bg-indigo-50 dark:hover:bg-indigo-900/20 text-indigo-600">✏️ Ред</Button>
+                                            <Button size="sm" variant="outline" onClick={() => setEditingNews(item)} className="h-8 font-bold dark:border-slate-700 dark:text-slate-300 hover:bg-indigo-50 dark:hover:bg-indigo-900/20 text-indigo-600">Ред</Button>
                                             <Button size="sm" variant="outline" onClick={() => deleteNews(item.id)} className="text-red-500 border-red-200 hover:bg-red-50 h-8 font-bold">Видалити</Button>
                                         </div>
                                     </div>
