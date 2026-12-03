@@ -25,3 +25,7 @@ frontend/node_modules/
 *.log
 photo_*.jpg
 *.tsbuildinfo
+
+# taste-skill: профілі Chrome чекера, знімки, історія
+frontend/.taste-skill/
+frontend/shots/

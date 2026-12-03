@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react"
+import { avatarFallback } from "@/lib/avatar"
 import { useParams, useNavigate } from "react-router-dom"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
-import { ShieldAlert, MessageCircle, Wallet } from "lucide-react"
+import { ShieldAlert, MessageCircle, Wallet, Hourglass, Award } from "lucide-react"
 import toast from 'react-hot-toast'
 import ReportModal from "@/components/ReportModal"
 import { API_URL } from "@/lib/api"
@@ -124,26 +125,25 @@ export default function PublicProfile() {
                     <div className="flex justify-between items-center bg-indigo-600 dark:bg-indigo-900 text-white p-6 rounded-3xl shadow-xl mb-6 relative overflow-hidden">
                         <div className="absolute top-0 right-0 w-64 h-64 bg-white opacity-5 rounded-full blur-3xl -mr-10 -mt-10 pointer-events-none"></div>
                         <div className="relative z-10">
-                            <h4 className="text-indigo-100 text-sm font-bold uppercase tracking-widest mb-1 flex items-center gap-2">
+                            <h4 className="text-indigo-100 text-sm font-bold mb-1 flex items-center gap-2">
                                 <Wallet size={16} /> Ваш баланс
                             </h4>
                             <div className="text-4xl font-black tracking-tight">{myBalance} <span className="text-lg text-indigo-200 font-bold">хвилин</span></div>
                         </div>
-                        <div className="relative z-10 w-16 h-16 bg-white/10 border border-white/20 backdrop-blur-md rounded-2xl flex items-center justify-center text-3xl shadow-inner transform rotate-6">
-                            ⏳
+                        <div className="relative z-10 w-16 h-16 bg-white/10 border border-white/20 backdrop-blur-md rounded-2xl flex items-center justify-center shadow-inner transform rotate-6"><Hourglass className="w-7 h-7 text-white" aria-hidden="true" />
                         </div>
                     </div>
                 )}
 
                 <Card className="border-none shadow-sm bg-white dark:bg-slate-900 overflow-hidden">
-                    <div className="h-24 bg-gradient-to-r from-indigo-600 to-blue-500 opacity-20" />
+                    <div className="h-24 bg-slate-100 dark:bg-slate-900" />
                     <CardContent className="p-6 -mt-12 flex flex-col sm:flex-row items-center sm:items-start gap-6 text-center sm:text-left">
-                        <img src={user.avatar_url || `https://ui-avatars.com/api/?name=${user.username}&background=6366f1&color=fff`} className="w-24 h-24 rounded-3xl object-cover border-4 border-white dark:border-slate-800 shadow-xl" alt="avatar" />
+                        <img src={user.avatar_url || avatarFallback(user.username)} className="w-24 h-24 rounded-3xl object-cover border-4 border-white dark:border-slate-800 shadow-xl" alt="avatar" />
                         <div className="flex-1 mt-2">
                             <h1 className="text-3xl font-black dark:text-white flex flex-wrap justify-center sm:justify-start items-center gap-3">
                                 {user.username}
                                 <span className="text-sm font-bold bg-yellow-100 dark:bg-yellow-900/30 text-yellow-700 dark:text-yellow-400 px-3 py-1 rounded-full border border-yellow-200 dark:border-yellow-800/50 flex items-center gap-1.5 shadow-sm">
-                                    ⭐ {user.rating} <span className="text-yellow-400/50">|</span> <span>{reviewCount} відгуків</span>
+                                    ★ {user.rating} <span className="text-yellow-400/50">|</span> <span>{reviewCount} відгуків</span>
                                 </span>
                             </h1>
                             <p className="text-slate-500 mt-2 italic">{user.bio || "Користувач ще не додав біографію."}</p>
@@ -162,7 +162,7 @@ export default function PublicProfile() {
                                         onClick={() => setReportData({type: 'user', id: user.id})}
                                         className="text-slate-400 hover:text-red-500 text-sm flex items-center gap-1.5 font-medium transition-colors"
                                     >
-                                        🚩 Поскаржитися
+                                        Поскаржитися
                                     </button>
                                 </div>
                             )}
@@ -171,7 +171,7 @@ export default function PublicProfile() {
                                 <div className="flex flex-wrap justify-center sm:justify-start gap-2 mt-5">
                                     {unlockedAchievements.map(badge => (
                                         <div key={badge.id} className="flex items-center gap-1.5 bg-slate-100 dark:bg-slate-800 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 shadow-sm" title={badge.description}>
-                                            <span className="text-lg">{badge.icon}</span>
+                                            <Award className="w-4 h-4 text-amber-600" aria-hidden="true" />
                                             <span className="text-xs font-bold text-slate-700 dark:text-slate-300">{badge.name}</span>
                                         </div>
                                     ))}
@@ -198,7 +198,7 @@ export default function PublicProfile() {
                                 <div key={skill.id} className="p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800/30 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 hover:border-indigo-300 dark:hover:border-indigo-700 transition-colors shadow-sm">
                                     <div className="flex-1">
                                         <div className="flex items-center gap-2 mb-1">
-                                            <span className={`text-[10px] font-black uppercase tracking-widest px-2 py-1 rounded-lg ${skill.type === 'teach' ? 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/50 dark:text-indigo-400' : 'bg-green-100 text-green-700 dark:bg-green-900/50 dark:text-green-400'}`}>
+                                            <span className={`text-xs font-black   px-2 py-1 rounded-lg ${skill.type === 'teach' ? 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/50 dark:text-indigo-400' : 'bg-green-100 text-green-700 dark:bg-green-900/50 dark:text-green-400'}`}>
                                                 {skill.type === 'teach' ? 'Навчить' : 'Хоче вивчити'}
                                             </span>
                                         </div>
@@ -210,7 +210,7 @@ export default function PublicProfile() {
                                                 onClick={() => setReportData({type: 'skill', id: skill.id})}
                                                 className="text-slate-400 hover:text-red-500 text-xs mt-2 flex items-center gap-1 font-medium transition-colors"
                                             >
-                                                🚩 Поскаржитися
+                                                Поскаржитися
                                             </button>
                                         )}
                                     </div>
@@ -247,7 +247,7 @@ export default function PublicProfile() {
                                             className={`flex items-center gap-2 cursor-pointer p-1.5 rounded-lg transition-all ${isSelected ? 'bg-indigo-50 dark:bg-indigo-900/20 ring-1 ring-indigo-200 dark:ring-indigo-800' : 'hover:bg-slate-50 dark:hover:bg-slate-800/50'}`}
                                             onClick={() => setReviewFilter(isSelected ? null : star)}
                                         >
-                                            <span className="w-8 text-xs font-bold text-slate-700 dark:text-slate-300">{star} ⭐</span>
+                                            <span className="w-8 text-xs font-bold text-slate-700 dark:text-slate-300">{star} ★</span>
                                             <div className="flex-1 h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
                                                 <div className="h-full bg-yellow-400" style={{ width: `${percentage}%` }}></div>
                                             </div>
@@ -256,7 +256,7 @@ export default function PublicProfile() {
                                     )
                                 })}
                             </div>
-                            {reviewFilter && <Button variant="outline" size="sm" onClick={() => setReviewFilter(null)} className="w-full mt-4 text-slate-600 dark:text-slate-300 dark:border-slate-700 text-xs h-8">❌ Скинути фільтр</Button>}
+                            {reviewFilter && <Button variant="outline" size="sm" onClick={() => setReviewFilter(null)} className="w-full mt-4 text-slate-600 dark:text-slate-300 dark:border-slate-700 text-xs h-8">Скинути фільтр</Button>}
                         </CardContent>
                     </Card>
 
@@ -265,7 +265,7 @@ export default function PublicProfile() {
                         {reviews.length === 0 ? (
                             <div className="p-8 text-center bg-white dark:bg-slate-900 rounded-2xl border border-slate-100 dark:border-slate-800 shadow-sm text-slate-500">Ще немає відгуків.</div>
                         ) : filteredReviews.length === 0 ? (
-                            <div className="p-8 text-center bg-white dark:bg-slate-900 rounded-2xl border border-slate-100 dark:border-slate-800 shadow-sm text-slate-500">Немає відгуків з оцінкою {reviewFilter} ⭐</div>
+                            <div className="p-8 text-center bg-white dark:bg-slate-900 rounded-2xl border border-slate-100 dark:border-slate-800 shadow-sm text-slate-500">Немає відгуків з оцінкою {reviewFilter} ★</div>
                         ) : (
                             <div className="space-y-4 max-h-[500px] overflow-y-auto pr-2 custom-scrollbar">
                                 {filteredReviews.map(review => (
@@ -273,7 +273,7 @@ export default function PublicProfile() {
                                         <CardContent className="p-4">
                                             <div className="flex justify-between items-center mb-2">
                                                 <span className="font-bold text-slate-800 dark:text-slate-200">{review.reviewer_name}</span>
-                                                <span className="text-yellow-500 font-bold tracking-widest text-xs">{"⭐".repeat(review.score)}</span>
+                                                <span className="text-yellow-500 font-bold text-xs">{"★".repeat(review.score)}</span>
                                             </div>
                                             {review.comment && <p className="text-slate-600 dark:text-slate-300 text-sm bg-slate-50 dark:bg-slate-800/50 p-3 rounded-lg border border-slate-100 dark:border-slate-700/50 transition-colors mt-2 break-words whitespace-pre-wrap">"{review.comment}"</p>}
                                             <p className="text-xs text-slate-400 dark:text-slate-500 mt-2">{new Date(review.created_at).toLocaleDateString('uk-UA')}</p>

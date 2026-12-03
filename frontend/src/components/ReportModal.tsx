@@ -57,7 +57,7 @@ export default function ReportModal({ targetType, targetId, isOpen, onClose }: R
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 animate-in fade-in">
             <div className="bg-white dark:bg-slate-900 rounded-2xl p-6 max-w-sm w-full shadow-2xl border border-slate-200 dark:border-slate-800">
                 <h3 className="text-xl font-black text-slate-900 dark:text-white mb-4 flex items-center gap-2">
-                    <span className="text-red-500">🚩</span> Поскаржитися
+                    <span className="text-red-500"></span> Поскаржитися
                 </h3>
 
                 <div className="space-y-4">

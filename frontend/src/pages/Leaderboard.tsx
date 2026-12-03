@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react"
+import { avatarFallback } from "@/lib/avatar"
 import { Link } from "react-router-dom"
 import { Card, CardContent } from "@/components/ui/card"
 import { Trophy, Star } from "lucide-react"
@@ -38,7 +39,7 @@ export default function Leaderboard() {
             <div className="max-w-3xl mx-auto space-y-6">
 
                 <div
-                    className="flex items-center gap-4 bg-gradient-to-r from-amber-500 to-orange-500 p-6 rounded-3xl shadow-lg text-white">
+                    className="flex items-center gap-4 bg-slate-950 dark:bg-slate-900 p-6 rounded-2xl text-white">
                     <Trophy size={48} className="drop-shadow-md"/>
                     <div>
                         <h1 className="text-3xl font-black tracking-tight">Топ-10 учасників</h1>
@@ -54,15 +55,14 @@ export default function Leaderboard() {
 
                         return (
                             <Card key={user.id}
-                                  className={`border-none shadow-sm transition-all duration-300 hover:shadow-md ${isFirst ? 'bg-gradient-to-r from-yellow-50 to-amber-50 dark:from-yellow-900/20 dark:to-amber-900/10 ring-2 ring-yellow-400' : isSecond ? 'bg-slate-100 dark:bg-slate-800/50' : isThird ? 'bg-orange-50 dark:bg-orange-900/10' : 'bg-white dark:bg-slate-900'}`}>
+                                  className={`border-none shadow-sm transition-all duration-300 hover:shadow-md ${isFirst ? 'bg-amber-50 dark:bg-amber-900/20 ring-1 ring-amber-400' : isSecond ? 'bg-slate-100 dark:bg-slate-800/50' : isThird ? 'bg-orange-50 dark:bg-orange-900/10' : 'bg-white dark:bg-slate-900'}`}>
                                 <CardContent className="p-4 flex items-center gap-4">
                                     <div className="w-10 text-center font-black text-2xl">
-                                        {isFirst ? '🥇' : isSecond ? '🥈' : isThird ? '🥉' :
-                                            <span className="text-slate-400">{index + 1}</span>}
+                                        <span className={index < 3 ? "text-slate-950 dark:text-slate-50" : "text-slate-400"}>{index + 1}</span>
                                     </div>
 
                                     <img
-                                        src={user.avatar_url || `https://ui-avatars.com/api/?name=${user.username}&background=6366f1&color=fff`}
+                                        src={user.avatar_url || avatarFallback(user.username)}
                                         className="w-14 h-14 rounded-2xl object-cover shadow-sm" alt="avatar"/>
 
                                     <div className="flex-1">

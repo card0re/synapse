@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Button } from "@/components/ui/button"
 import { GoogleLogin } from '@react-oauth/google'
-import { ArrowLeft, Eye, EyeOff } from "lucide-react" // 👈 Додали іконки
+import { Eye, EyeOff } from "lucide-react" // Додали іконки
 import toast from 'react-hot-toast'
 import { API_URL } from "@/lib/api"
 
@@ -102,20 +102,13 @@ export default function Register() {
             <meta name="description" content="Створіть безкоштовний акаунт Synapse і отримайте 120 стартових хвилин на обмін знаннями." />
             <link rel="canonical" href="https://synapse.tel/register" />
 
-            <Button
-                variant="ghost"
-                onClick={() => navigate("/")}
-                className="absolute top-4 left-4 md:top-8 md:left-8 text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
-            >
-                <ArrowLeft className="mr-2 h-4 w-4" /> На головну
-            </Button>
+            <Link to="/" className="absolute top-5 left-5 md:top-8 md:left-10 text-xl font-semibold tracking-tight text-slate-950 dark:text-slate-50" aria-label="Synapse, на головну">
+                synapse
+            </Link>
 
-            <Card className="w-full max-w-md shadow-xl border-0 dark:border dark:border-slate-800 bg-white dark:bg-slate-900 mt-12 md:mt-0">
+            <Card className="w-full max-w-md shadow-none border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 mt-12 md:mt-0">
                 <CardHeader className="space-y-1 text-center pb-6">
-                    <div className="w-16 h-16 bg-indigo-600 rounded-2xl mx-auto flex items-center justify-center mb-4 shadow-lg shadow-indigo-200 dark:shadow-none rotate-3">
-                        <span className="text-3xl text-white">🎓</span>
-                    </div>
-                    <CardTitle className="text-3xl font-black tracking-tight text-slate-900 dark:text-white">Створити акаунт</CardTitle>
+                    <CardTitle className="text-3xl font-semibold tracking-tight text-slate-900 dark:text-white">Створити акаунт</CardTitle>
                     <CardDescription className="text-slate-500 dark:text-slate-400">
                         Оберіть зручний спосіб реєстрації
                     </CardDescription>
@@ -141,7 +134,7 @@ export default function Register() {
                             onClick={() => setLoginMode('email')}
                             className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg text-sm font-bold transition-all ${loginMode === 'email' ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm' : 'text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200'}`}
                         >
-                            ✉️ Email
+                            Email
                         </button>
                     </div>
 
