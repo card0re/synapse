@@ -11,7 +11,7 @@ import { API_URL } from "@/lib/api"
 
 interface City { id: number; name: string; }
 interface Skill { id: string; type: string; title: string; description: string; price: number; is_active?: boolean; }
-interface User { id: string; telegram_id?: number; username: string; phone_number: string; email?: string; balance_minutes: number; frozen_minutes: number; rating: number; bio: string; avatar_url: string; city_id?: number; birth_date?: string; bonus_claimed?: boolean;}
+interface User { id: string; telegram_id?: number; username: string; phone_number: string; email?: string; balance_minutes: number; frozen_minutes: number; email_verified?: boolean; rating: number; bio: string; avatar_url: string; city_id?: number; birth_date?: string; bonus_claimed?: boolean;}
 interface Deal { deal_id: string; skill_title: string; initiator_name?: string; initiator_phone?: string; master_name?: string; master_phone?: string; master_id: string; status: string; meeting_url?: string; scheduled_at?: string; }
 interface Review { id: string; reviewer_name: string; score: number; comment: string; created_at: string; }
 interface Achievement { id: string; name: string; description: string; icon: string; is_unlocked: boolean; current_progress: number; target_progress: number; is_claimed: boolean; bonus_minutes: number; }
@@ -249,7 +249,7 @@ export default function Profile() {
 
     const sendEmailVerification = async () => {
         const res = await fetch(`${API_URL}/users/verify-email/send`, {
-            method: "POST", headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` }, body: JSON.stringify({ email: kycEmail })
+            method: "POST", headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` }, body: JSON.stringify({ email: kycEmail || user?.email })
         });
         if (res.ok) { toast.success("Код відправлено!"); setIsCodeSent(true); }
         else { toast.error("Не вдалося відправити код"); }
@@ -259,7 +259,7 @@ export default function Profile() {
         const res = await fetch(`${API_URL}/users/verify-email/confirm`, {
             method: "POST",
             headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` },
-            body: JSON.stringify({ email: kycEmail, code: kycCode })
+            body: JSON.stringify({ email: kycEmail || user?.email, code: kycCode })
         });
         if (res.ok) { toast.success("Пошту підтверджено!"); loadData(); }
         else { toast.error("Невірний код"); }
@@ -304,7 +304,8 @@ export default function Profile() {
         return new Date(dateString).toLocaleString("uk-UA", { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
     }
 
-    const isVerified = Boolean(user?.phone_number && user?.email)
+    // Те саме правило, що й canSpendMinutes на бекенді: підтверджена пошта або Telegram
+    const isVerified = Boolean(user?.email_verified || user?.telegram_id)
 
     const reviewCounts = { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 }
     reviews.forEach(r => { if (r.score >= 1 && r.score <= 5) reviewCounts[r.score as keyof typeof reviewCounts]++ })
@@ -321,7 +322,7 @@ export default function Profile() {
         for (const k of ["token", "userId", "role", "tgId"]) localStorage.removeItem(k)
         toast.success("Ви вийшли з акаунта")
         // повне перезавантаження, а не SPA-перехід: інакше WebSocket лишається відкритим під старим токеном
-        window.location.href = "/login"
+        window.location.href = "/"
     }
 
     return (
@@ -974,33 +975,26 @@ export default function Profile() {
 
                                 {!isVerified && (
                                     <Card className="border-none shadow-sm bg-white dark:bg-slate-900">
-                                        <CardHeader><CardTitle className="text-slate-800 dark:text-slate-200">Верифікація
-                                            акаунту</CardTitle></CardHeader>
+                                        <CardHeader><CardTitle className="text-slate-800 dark:text-slate-200">Підтвердження пошти</CardTitle></CardHeader>
                                         <CardContent className="space-y-4">
-                                            {!user?.email && (
-                                                <div
-                                                    className="p-4 bg-slate-50 dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700">
-                                                    <h4 className="font-bold text-slate-900 dark:text-white mb-2">Підтвердити
-                                                        Email</h4>
-                                                    {!isCodeSent ? (
-                                                        <div className="flex gap-2"><Input type="email"
-                                                                                           placeholder="mail@example.com"
-                                                                                           value={kycEmail}
-                                                                                           onChange={e => setKycEmail(e.target.value)}
-                                                                                           className="dark:bg-slate-900 dark:border-slate-600 dark:text-white"/><Button
-                                                            onClick={sendEmailVerification}
-                                                            className="bg-indigo-600 text-white">Відправити</Button>
-                                                        </div>
-                                                    ) : (
-                                                        <div className="flex gap-2"><Input type="text"
-                                                                                           placeholder="Код з пошти"
-                                                                                           value={kycCode}
-                                                                                           onChange={e => setKycCode(e.target.value)}
-                                                                                           className="dark:bg-slate-900 dark:border-slate-600 dark:text-white"/><Button
-                                                            onClick={confirmEmailVerification}
-                                                            className="bg-green-600 text-white">Перевірити</Button>
-                                                        </div>
-                                                    )}
+                                            <p className="text-sm text-slate-600 dark:text-slate-300">
+                                                Щоб витрачати хвилини на заняття, підтвердь пошту кодом із листа або прив'яжи Telegram нижче.
+                                            </p>
+                                            {!isCodeSent ? (
+                                                <div className="flex gap-2">
+                                                    <Input type="email" aria-label="Пошта" placeholder="mail@example.com"
+                                                           value={kycEmail || user?.email || ""}
+                                                           onChange={e => setKycEmail(e.target.value)}
+                                                           className="dark:bg-slate-900 dark:border-slate-600 dark:text-white"/>
+                                                    <Button onClick={sendEmailVerification} className="bg-indigo-600 hover:bg-indigo-700 text-white">Надіслати код</Button>
+                                                </div>
+                                            ) : (
+                                                <div className="flex gap-2">
+                                                    <Input type="text" inputMode="numeric" aria-label="Код з листа" placeholder="Код з листа"
+                                                           value={kycCode}
+                                                           onChange={e => setKycCode(e.target.value)}
+                                                           className="dark:bg-slate-900 dark:border-slate-600 dark:text-white"/>
+                                                    <Button onClick={confirmEmailVerification} className="bg-indigo-600 hover:bg-indigo-700 text-white">Підтвердити</Button>
                                                 </div>
                                             )}
                                         </CardContent>
@@ -1028,6 +1022,17 @@ export default function Profile() {
                                             <div
                                                 className="p-4 bg-green-50 dark:bg-green-900/10 rounded-xl border border-green-200 dark:border-green-900/30 flex items-center justify-between">
                                                 <span className="font-bold text-green-700 dark:text-green-400">Telegram підключено</span>
+                                                <Check className="w-4 h-4 text-emerald-600 shrink-0" aria-hidden="true" />
+                                            </div>
+                                        )}
+
+                                        {user?.email_verified && (
+                                            <div
+                                                className="p-4 bg-green-50 dark:bg-green-900/10 rounded-xl border border-green-200 dark:border-green-900/30 flex items-center justify-between">
+                                                <div className="min-w-0">
+                                                    <span className="font-bold text-green-700 dark:text-green-400 block">Пошту підтверджено</span>
+                                                    <span className="text-xs text-green-600/70 dark:text-green-400/70 break-all">{user.email}</span>
+                                                </div>
                                                 <Check className="w-4 h-4 text-emerald-600 shrink-0" aria-hidden="true" />
                                             </div>
                                         )}
