@@ -558,6 +558,30 @@ func (h *Handler) loginWithEmail(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"message": "Успешный вход", "token": token, "user": user})
 }
 
+// dealTransitionAllowed — хто з двох сторін куди може перевести угоду. Учень
+// (ініціатор) платить: скасовує заявку, підтверджує проведений урок, відкриває
+// спір або просить скасувати. Ментор приймає чи відхиляє заявку й підтверджує
+// скасування. Зі спору виводить лише адмін.
+func dealTransitionAllowed(isInitiator bool, current, next string) bool {
+	if isInitiator {
+		switch current {
+		case "pending", "negotiating":
+			return next == "cancelled"
+		case "accepted":
+			// cancelled тут стає cancel_requested у UpdateDealStatus
+			return next == "completed" || next == "disputed" || next == "cancelled"
+		}
+		return false
+	}
+	switch current {
+	case "pending", "negotiating":
+		return next == "accepted" || next == "rejected"
+	case "cancel_requested":
+		return next == "cancelled"
+	}
+	return false
+}
+
 // isDealParticipant — угодою розпоряджаються лише її дві сторони (ну і адмін).
 // ID угоди — звичайний UUID у посиланні, і без цієї перевірки будь-який
 // залогінений користувач міг завершити або скасувати чужий урок.
@@ -585,6 +609,16 @@ func (h *Handler) updateDealStatus(c *gin.Context) {
 	if !h.isDealParticipant(c, dealID) {
 		c.JSON(http.StatusForbidden, gin.H{"error": "Це не ваша угода"})
 		return
+	}
+
+	// Бути стороною угоди мало: ментор не може сам себе «оплатити», а учень не
+	// може після уроку повернути собі хвилини. Адмін вирішує спори, тому вільний.
+	if !isAdmin(c) {
+		deal, err := h.userUC.GetDealByID(c.Request.Context(), dealID)
+		if err != nil || !dealTransitionAllowed(deal.InitiatorID == currentUserID(c), deal.Status, input.Status) {
+			c.JSON(http.StatusForbidden, gin.H{"error": "Цю дію з угодою виконує інша сторона"})
+			return
+		}
 	}
 
 	if err := h.userUC.UpdateDealStatus(c.Request.Context(), dealID, input.Status, input.ScheduledAt); err != nil {
@@ -754,6 +788,9 @@ func (h *Handler) registerEmail(c *gin.Context) {
 
 	user, err := h.userUC.CreateUserWithEmail(c.Request.Context(), input.Email, string(hash), input.Username)
 	if err != nil {
+		// Відповідь однакова і для зайнятої пошти, і для збою бази, щоб реєстрація не
+		// підказувала, які адреси вже є. Причину видно лише в лозі.
+		log.Printf("register/email: %v", err)
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Помилка реєстрації. Можливо, такий email вже існує."})
 		return
 	}
