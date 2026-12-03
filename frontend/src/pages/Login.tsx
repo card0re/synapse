@@ -150,13 +150,13 @@ export default function Login() {
                                         <a href={`https://t.me/${BOT_USERNAME}?start=login`} target="_blank" rel="noopener noreferrer" className="bg-[#0088cc] hover:bg-[#0077b3] text-white px-6 py-2.5 rounded-full font-bold shadow-sm transition-all w-full">Відкрити Telegram</a>
                                     </div>
                                     <div className="space-y-2">
-                                        <Label htmlFor="code" className="text-center block text-slate-500 dark:text-slate-400">Введіть 6-значний код</Label>
-                                        <Input id="code" type="text" placeholder="000000" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} required className="tracking-[0.7em] text-center font-bold text-3xl h-16 bg-slate-50 dark:bg-slate-800 border-2 dark:border-slate-700 dark:text-white focus-visible:border-indigo-500 dark:focus-visible:border-indigo-400" />
+                                        <Label htmlFor="code" className="text-center block text-slate-500 dark:text-slate-400">Введіть 8-значний код</Label>
+                                        <Input id="code" type="text" placeholder="00000000" maxLength={8} inputMode="numeric" autoComplete="one-time-code" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} required className="tracking-[0.7em] text-center font-bold text-3xl h-16 bg-slate-50 dark:bg-slate-800 border-2 dark:border-slate-700 dark:text-white focus-visible:border-indigo-500 dark:focus-visible:border-indigo-400" />
                                     </div>
                                 </div>
                             ) : null}
 
-                            <Button type="submit" className="w-full bg-indigo-600 hover:bg-indigo-700 h-12 text-md font-bold" disabled={loading || (loginMode === 'telegram' && code.length < 6)}>
+                            <Button type="submit" className="w-full bg-indigo-600 hover:bg-indigo-700 h-12 text-md font-bold" disabled={loading || (loginMode === 'telegram' && code.length < 8)}>
                                 {loading ? "Перевірка..." : "Увійти"}
                             </Button>
                         </form>

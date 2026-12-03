@@ -128,11 +128,11 @@ function HeroApp() {
 /** Три способи входу, як на сторінці реєстрації */
 function SignInOptions() {
     return (
-        <div className="lp-signin" data-ui aria-hidden="true">
-            <span><img src="/icons/google-icon.svg" alt="" width="20" height="20" /> Google</span>
-            <span><img src="/icons/telegram.svg" alt="" width="20" height="20" /> Telegram</span>
-            <span><Mail size={20} /> Пошта</span>
-        </div>
+        <nav className="lp-signin" aria-label="Способи реєстрації">
+            <Link to="/register?method=google"><img src="/icons/google-icon.svg" alt="" width="20" height="20" /> Google</Link>
+            <Link to="/register?method=telegram"><img src="/icons/telegram.svg" alt="" width="20" height="20" /> Telegram</Link>
+            <Link to="/register?method=email"><Mail size={20} aria-hidden="true" /> Пошта</Link>
+        </nav>
     )
 }
 

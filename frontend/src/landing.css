@@ -312,7 +312,9 @@
 .lp-faq > div:first-child { border-top: 1px solid var(--line); }
 .lp-faq__q { grid-column: 1 / span 5; }
 .lp-signin { display: grid; gap: 8px; margin-top: 20px; max-width: 280px; }
-.lp-signin span { display: flex; align-items: center; gap: 12px; height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: var(--r-sm); background: #fff; font-size: 15px; font-weight: 500; }
+.lp-signin a { display: flex; align-items: center; gap: 12px; height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: var(--r-sm); background: #fff; font-size: 15px; font-weight: 500; transition: border-color .18s, transform .18s cubic-bezier(.2,.7,.2,1); }
+.lp-signin a:hover { border-color: var(--ink); transform: translateY(-1px); }
+.lp-signin a:active { transform: scale(.98); }
 .lp-faq p { grid-column: 7 / span 6; max-width: 62ch; }
 @media (max-width: 1023px) { .lp-faq__q, .lp-faq p { grid-column: 1 / -1; } .lp-faq p { margin-top: 8px; } }
 

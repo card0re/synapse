@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { useNavigate, Link } from "react-router-dom"
+import { useNavigate, Link, useSearchParams } from "react-router-dom"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -11,7 +11,12 @@ import { API_URL } from "@/lib/api"
 
 export default function Register() {
     const navigate = useNavigate()
-    const [loginMode, setLoginMode] = useState<'telegram' | 'email' | 'google'>('google')
+    // ?method= з лендингу відкриває одразу потрібний спосіб
+    const [searchParams] = useSearchParams()
+    const methodParam = searchParams.get("method")
+    const [loginMode, setLoginMode] = useState<'telegram' | 'email' | 'google'>(
+        methodParam === 'telegram' || methodParam === 'email' ? methodParam : 'google'
+    )
 
     const [code, setCode] = useState("")
     const [email, setEmail] = useState("")
@@ -218,13 +223,13 @@ export default function Register() {
                                     </div>
 
                                     <div className="space-y-2">
-                                        <Label htmlFor="code" className="text-center block text-slate-500 dark:text-slate-400">Введіть 6-значний код</Label>
-                                        <Input id="code" type="text" placeholder="000000" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} required className="tracking-[0.7em] text-center font-bold text-3xl h-16 bg-slate-50 dark:bg-slate-800 border-2 dark:border-slate-700 dark:text-white focus-visible:border-indigo-500 dark:focus-visible:border-indigo-400" />
+                                        <Label htmlFor="code" className="text-center block text-slate-500 dark:text-slate-400">Введіть 8-значний код</Label>
+                                        <Input id="code" type="text" placeholder="00000000" maxLength={8} inputMode="numeric" autoComplete="one-time-code" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} required className="tracking-[0.7em] text-center font-bold text-3xl h-16 bg-slate-50 dark:bg-slate-800 border-2 dark:border-slate-700 dark:text-white focus-visible:border-indigo-500 dark:focus-visible:border-indigo-400" />
                                     </div>
                                 </div>
                             ) : null}
 
-                            <Button type="submit" className="w-full bg-indigo-600 hover:bg-indigo-700 h-12 text-md font-bold" disabled={loading || !agreed || (loginMode === 'telegram' && code.length < 6)}>
+                            <Button type="submit" className="w-full bg-indigo-600 hover:bg-indigo-700 h-12 text-md font-bold" disabled={loading || !agreed || (loginMode === 'telegram' && code.length < 8)}>
                                 {loading ? "Реєстрація..." : "Зареєструватися"}
                             </Button>
                         </form>
