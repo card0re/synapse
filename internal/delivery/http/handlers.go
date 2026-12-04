@@ -197,7 +197,6 @@ func (h *Handler) InitRoutes(router *gin.Engine) {
 				userOwn.PUT("/pin/:partnerId", h.TogglePin)
 				userOwn.PUT("/block/:partnerId", h.ToggleBlock)
 				userOwn.GET("/chat-preferences", h.GetChatPreferences)
-				userOwn.PUT("/fullname", h.SetFullName)
 				userOwn.POST("/telegram-link", h.GenerateTelegramLink)
 				userOwn.POST("/claim-bonus", h.ClaimAchievementBonus)
 			}
@@ -1051,23 +1050,6 @@ func (h *Handler) GetCities(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, gin.H{"cities": cities})
-}
-
-func (h *Handler) SetFullName(c *gin.Context) {
-	userID := c.Param("id")
-	var input struct {
-		FullName string `json:"full_name"`
-	}
-	if err := c.BindJSON(&input); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Невірні дані"})
-		return
-	}
-
-	if err := h.userUC.SetFullName(c.Request.Context(), userID, input.FullName); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
-		return
-	}
-	c.Status(http.StatusOK)
 }
 
 func (h *Handler) GenerateTelegramLink(c *gin.Context) {

@@ -31,7 +31,6 @@ func TestOwnedRoutesRejectOtherUsers(t *testing.T) {
 	owned := []struct{ method, path string }{
 		{http.MethodGet, "/api/users/" + victim + "/chats"},
 		{http.MethodGet, "/api/users/" + victim + "/chat-preferences"},
-		{http.MethodPut, "/api/users/" + victim + "/fullname"},
 		{http.MethodPost, "/api/users/" + victim + "/telegram-link"},
 		{http.MethodGet, "/api/users/profile/" + victim},
 		{http.MethodPut, "/api/users/profile/" + victim},

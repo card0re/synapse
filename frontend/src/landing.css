@@ -267,39 +267,17 @@
 .lp-field { display: flex; justify-content: space-between; align-items: center; gap: 12px; height: 40px; padding: 0 12px; border: 1px solid var(--line); border-radius: var(--r-sm); }
 .lp-field small { color: var(--muted); font-size: 13px; }
 .lp-field span { font-weight: 500; font-variant-numeric: tabular-nums; }
-.lp-bar { height: 8px; border-radius: 999px; background: var(--surface); overflow: hidden; }
-.lp-bar > i { display: block; height: 100%; width: 40%; background: var(--pen); border-radius: inherit; }
 .lp-big { font-size: 40px; font-weight: 500; letter-spacing: -0.04em; line-height: 1; font-variant-numeric: tabular-nums; }
 @media (max-width: 1023px) { .lp-steps { grid-template-columns: 1fr; gap: 16px; } .lp-card { display: grid; grid-template-columns: 260px 1fr; column-gap: 24px; row-gap: 8px; align-content: start; padding: 20px; } .lp-card__ui { grid-row: span 3; margin-bottom: 0; height: 168px; padding: 14px; } }
 @media (max-width: 639px) { .lp-card { display: flex; } .lp-card__ui { height: auto; } }
 
 /* ---------- Trust (dark band) ---------- */
-.lp-split { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 24px; align-items: start; }
-.lp-split__text { grid-column: 1 / span 6; }
-.lp-split__art { grid-column: 7 / span 6; }
-.lp-rows > li { padding: 20px 0; border-bottom: 1px solid var(--inv-line); }
-.lp-rows > li:first-child { padding-top: 0; }
-.lp-rows p { margin-top: 6px; color: var(--inv-muted); max-width: 56ch; }
-@media (min-width: 640px) and (max-width: 1023px) {
-  .lp-split__text { grid-column: 1 / span 6; }
-  .lp-split__art { grid-column: 7 / span 6; }
-  .lp-cert { padding: 24px; gap: 16px; }
-  .lp-cert__name { font-size: 24px; }
-}
-@media (max-width: 639px) {
-  .lp-split__text, .lp-split__art { grid-column: 1 / -1; }
-  .lp-split__art { margin-top: 40px; }
-}
-
-.lp-cert .muted { color: var(--muted); }
-.lp-cert { background: var(--paper); color: var(--ink); border-radius: var(--r-md); padding: 40px; display: grid; gap: 24px; }
-.lp-cert__head { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding-bottom: 20px; border-bottom: 1px solid var(--line); }
-.lp-cert__name { font-size: 32px; font-weight: 500; letter-spacing: -0.03em; line-height: 1.1; }
-.lp-cert__hours { display: flex; align-items: baseline; gap: 10px; }
-.lp-cert__foot { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; padding-top: 20px; border-top: 1px solid var(--line); }
-.lp-cert dl { display: grid; gap: 4px; font-size: 14px; }
-.lp-cert dt { color: var(--muted); }
-@media (max-width: 639px) { .lp-cert { padding: 24px; } .lp-cert__name { font-size: 26px; } }
+.lp-trust { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.lp-trust > li { padding: 32px; border-radius: var(--r-lg); background: #21242b; }
+.lp-trust svg { color: #a3b8f2; }
+.lp-trust h3 { margin-top: 20px; font-size: clamp(22px, .5vw + 18px, 26px); }
+.lp-trust p { margin-top: 10px; font-size: 18px; line-height: 1.55; color: var(--inv-muted); max-width: 52ch; }
+@media (max-width: 767px) { .lp-trust { grid-template-columns: 1fr; gap: 12px; } .lp-trust > li { padding: 24px; } }
 
 /* ---------- FAQ: open in full, two lines ---------- */
 @media (min-width: 640px) {

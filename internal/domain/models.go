@@ -250,25 +250,6 @@ type ChatContact struct {
 	UnreadCount   int       `db:"unread_count" json:"unread_count"`
 }
 
-type Certificate struct {
-	ID          string    `db:"id" json:"id"`
-	UserID      string    `db:"user_id" json:"user_id"`
-	Type        string    `db:"type" json:"type"`
-	Hours       int       `db:"hours" json:"hours"`
-	EctsCredits int       `db:"ects_credits" json:"ects_credits"`
-	IssuedAt    time.Time `db:"issued_at" json:"issued_at"`
-}
-
-type CertificateDetails struct {
-	ID          string    `db:"id" json:"id"`
-	UserID      string    `db:"user_id" json:"user_id"`
-	FullName    *string   `db:"full_name" json:"full_name"`
-	Type        string    `db:"type" json:"type"`
-	Hours       int       `db:"hours" json:"hours"`
-	EctsCredits int       `db:"ects_credits" json:"ects_credits"`
-	IssuedAt    time.Time `db:"issued_at" json:"issued_at"`
-}
-
 type ChatPreference struct {
 	PartnerID string `db:"partner_id" json:"partner_id"`
 	IsPinned  bool   `db:"is_pinned" json:"is_pinned"`

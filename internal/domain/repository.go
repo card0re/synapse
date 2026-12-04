@@ -57,9 +57,6 @@ type UserRepository interface {
 	GetLatestNews(ctx context.Context, userID string, limit int) ([]News, error)
 	CreatePersonalNews(ctx context.Context, userID, title, content string) error
 	GetMatches(ctx context.Context, userID string) ([]FeedItem, error)
-	CreateCertificate(ctx context.Context, cert *Certificate) error
-	GetCertificate(ctx context.Context, id string) (*CertificateDetails, error)
-	SetFullName(ctx context.Context, userID, fullName string) error
 	SaveTelegramToken(ctx context.Context, userID string, token string) error
 	LinkTelegram(ctx context.Context, token string, telegramID int64) error
 	DeleteChatHistory(ctx context.Context, userID, partnerID string) error
@@ -132,9 +129,6 @@ type UserUseCase interface {
 	GetNews(ctx context.Context, userID string) ([]News, error)
 	GetAllGlobalNews(ctx context.Context) ([]News, error)
 	GetMatches(ctx context.Context, userID string) ([]FeedItem, error)
-	CreateCertificate(ctx context.Context, cert *Certificate) error
-	GetCertificate(ctx context.Context, id string) (*CertificateDetails, error)
-	SetFullName(ctx context.Context, userID, fullName string) error
 	SaveTelegramToken(ctx context.Context, userID string, token string) error
 	LinkTelegram(ctx context.Context, token string, telegramID int64) error
 	DeleteChatHistory(ctx context.Context, userID, partnerID string) error
