@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 import { Link } from "react-router-dom"
-import { Lock, Check, Mail } from "lucide-react"
+import { Lock, Check, Mail, Video, ShieldCheck, Ban } from "lucide-react"
 import { SKILLS } from "@/lib/skills"
 import { SiteNav, FooterDirectory, Arrow } from "@/components/SiteChrome"
 
@@ -15,7 +15,7 @@ const FAQ = [
     },
     {
         q: "Що таке волонтерські години і де вони потрібні?",
-        a: "Це підтверджений час, який ти витратив, навчаючи інших. Він зараховується у сертифікат, який додають до мотиваційного листа при вступі або до портфоліо — як підтвердження соціальної активності.",
+        a: "Це час, який ти витратив, навчаючи інших. Його можна згадати в мотиваційному листі при вступі або додати до портфоліо як приклад соціальної активності.",
     },
     {
         q: "Чи безпечно це для дитини?",
@@ -43,20 +43,24 @@ const faqSchema = {
 
 const TRUST = [
     {
+        Icon: Lock,
         title: "Хвилини заморожені до підтвердження",
         text: "Поки обидві сторони не підтвердили заняття, хвилини ніхто не отримує. Ніхто не зникне з чужим балансом.",
     },
     {
+        Icon: Video,
         title: "Зустрічі лише онлайн",
         text: "Заняття проходять у Google Meet, тож бачитися особисто з незнайомими людьми не потрібно.",
     },
     {
-        title: "Оголошення й чати перевіряє ШІ-модерація",
-        text: "Будь-кого можна заблокувати або поскаржитися. Прохання переказати реальні гроші порушує правила.",
+        Icon: ShieldCheck,
+        title: "Оголошення перевіряє ШІ-модерація",
+        text: "Нові оголошення перевіряє ШІ й прибирає ті, що порушують правила.",
     },
     {
-        title: "Сертифікат перевіряють за QR-кодом",
-        text: "Кожен має свій номер. Навчальний заклад сканує код і бачить, кому його видано і за скільки годин.",
+        Icon: Ban,
+        title: "Блокування й скарги",
+        text: "Будь-кого можна заблокувати або поскаржитися. Прохання переказати реальні гроші порушує правила.",
     },
 ]
 
@@ -136,39 +140,11 @@ function SignInOptions() {
     )
 }
 
-function Eye({ x, y }: { x: number; y: number }) {
-    return (
-        <g transform={`translate(${x} ${y})`}>
-            <rect width="7" height="7" fill="currentColor" />
-            <rect x="1" y="1" width="5" height="5" fill="#f4f4ef" />
-            <rect x="2" y="2" width="3" height="3" fill="currentColor" />
-        </g>
-    )
-}
-
-// QR-візерунок для зразка сертифіката: три шукачі й детерміновані модулі
-function QR() {
-    const n = 21
-    const cells: [number, number][] = []
-    const finder = (x: number, y: number) => x < 7 && y < 7 || x >= n - 7 && y < 7 || x < 7 && y >= n - 7
-    for (let y = 0; y < n; y++)
-        for (let x = 0; x < n; x++) {
-            if (finder(x, y)) continue
-            if (((x * 7 + y * 13 + x * y) % 5) < 2) cells.push([x, y])
-        }
-    return (
-        <svg viewBox={`-1 -1 ${n + 2} ${n + 2}`} width="96" height="96" aria-hidden="true" shapeRendering="crispEdges">
-            {cells.map(([x, y]) => <rect key={`${x}-${y}`} x={x} y={y} width="1" height="1" fill="currentColor" />)}
-            <Eye x={0} y={0} /><Eye x={n - 7} y={0} /><Eye x={0} y={n - 7} />
-        </svg>
-    )
-}
-
 export default function Landing() {
     return (
         <div className="lp">
             <title>Synapse: обмін уроками між учнями без грошей</title>
-            <meta name="description" content="Synapse — українська платформа неформальної освіти з Ірпеня. Навчай інших тому, що знаєш: математиці, англійській, програмуванню — і витрачай зароблені хвилини на власне навчання. Без грошей, з волонтерськими годинами та сертифікатом." />
+            <meta name="description" content="Synapse — українська платформа неформальної освіти з Ірпеня. Навчай інших тому, що знаєш: математиці, англійській, програмуванню — і витрачай зароблені хвилини на власне навчання. Без грошей: розраховуєшся часом." />
             <link rel="canonical" href="https://synapse.tel/" />
             <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }} />
 
@@ -238,12 +214,11 @@ export default function Landing() {
                                 <div className="lp-card__ui" data-ui aria-hidden="true">
                                     <small className="muted">Баланс</small>
                                     <span className="lp-big">180 хв</span>
-                                    <div className="lp-bar"><i /></div>
-                                    <small className="muted">12 з 30 годин до сертифіката</small>
+                                    <small className="muted">+60 хв за урок з алгебри</small>
                                 </div>
                                 <span className="lp-card__n">Крок 3</span>
-                                <h3>Витрать хвилини або збережи години</h3>
-                                <p className="lp-soft">Хвилини йдуть на твоє навчання в інших менторів. Проведені години стають волонтерськими й потрапляють у сертифікат.</p>
+                                <h3>Витрать хвилини на своє навчання</h3>
+                                <p className="lp-soft">Зароблені хвилини йдуть на заняття в інших менторів: годину навчив, годину вчишся сам.</p>
                             </li>
                         </ol>
                     </div>
@@ -252,40 +227,15 @@ export default function Landing() {
                 <section id="bezpeka" className="lp-sec lp-dark" style={{ ["--hm" as string]: 2 }}>
                     <div className="wrap lp-wrap">
                         <h2>Що захищає учня і його хвилини.</h2>
-                        <div className="lp-split">
-                            <ul className="lp-split__text lp-rows">
-                                {TRUST.map((f) => (
-                                    <li key={f.title}>
-                                        <h3>{f.title}</h3>
-                                        <p>{f.text}</p>
-                                    </li>
-                                ))}
-                            </ul>
-                            <div className="lp-split__art">
-                                <div className="lp-cert" role="img" aria-label="Сертифікат Synapse: номер, ім'я, 30 годин волонтерського навчання і QR-код для перевірки">
-                                    <div className="lp-cert__head">
-                                        <span className="lp-wordmark">synapse</span>
-                                        <span className="muted" style={{ fontSize: 14, fontVariantNumeric: "tabular-nums" }}>№ SYN-2026-04187</span>
-                                    </div>
-                                    <div>
-                                        <p className="muted" style={{ fontSize: 14 }}>Сертифікат про здобуття неформальної освіти</p>
-                                        <p className="lp-cert__name" style={{ marginTop: 8 }}>Марія Коваль</p>
-                                    </div>
-                                    <div className="lp-cert__hours">
-                                        <span className="lp-big">30 год</span>
-                                        <span className="muted">волонтерського навчання</span>
-                                    </div>
-                                    <dl>
-                                        <div style={{ display: "flex", gap: 8 }}><dt>Напрямки</dt><dd>математика, англійська мова</dd></div>
-                                        <div style={{ display: "flex", gap: 8 }}><dt>Період</dt><dd>вересень — грудень 2026</dd></div>
-                                    </dl>
-                                    <div className="lp-cert__foot">
-                                        <span className="muted" style={{ fontSize: 14, maxWidth: "22ch" }}>Скануй код, щоб перевірити номер і години</span>
-                                        <QR />
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
+                        <ul className="lp-trust">
+                                {TRUST.map(({ Icon, ...f }) => (
+                                <li key={f.title}>
+                                    <Icon size={32} strokeWidth={1.6} aria-hidden="true" />
+                                    <h3>{f.title}</h3>
+                                    <p>{f.text}</p>
+                                </li>
+                            ))}
+                        </ul>
                     </div>
                 </section>
 

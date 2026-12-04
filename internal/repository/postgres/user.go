@@ -989,35 +989,6 @@ func (r *UserRepo) GetMatches(ctx context.Context, userID string) ([]domain.Feed
 	return matches, err
 }
 
-func (r *UserRepo) CreateCertificate(ctx context.Context, cert *domain.Certificate) error {
-	query := `INSERT INTO certificates (id, user_id, type, hours, ects_credits) VALUES ($1, $2, $3, $4, $5)`
-	_, err := r.db.ExecContext(ctx, query, cert.ID, cert.UserID, cert.Type, cert.Hours, cert.EctsCredits)
-	return err
-}
-
-func (r *UserRepo) GetCertificate(ctx context.Context, id string) (*domain.CertificateDetails, error) {
-	var cert domain.CertificateDetails
-	query := `
-		SELECT c.id, c.user_id, COALESCE(u.full_name, u.username) as full_name, c.type, c.hours, c.ects_credits, c.issued_at
-		FROM certificates c
-		JOIN users u ON c.user_id = u.id
-		WHERE c.id = $1`
-	err := r.db.GetContext(ctx, &cert, query, id)
-	return &cert, err
-}
-
-func (r *UserRepo) SetFullName(ctx context.Context, userID, fullName string) error {
-	res, err := r.db.ExecContext(ctx, "UPDATE users SET full_name = $1 WHERE id = $2 AND full_name IS NULL", fullName, userID)
-	if err != nil {
-		return err
-	}
-	rows, _ := res.RowsAffected()
-	if rows == 0 {
-		return errors.New("ПІБ вже встановлено або користувача не знайдено")
-	}
-	return nil
-}
-
 func (r *UserRepo) SaveTelegramToken(ctx context.Context, userID string, token string) error {
 	_, err := r.db.ExecContext(ctx, "UPDATE users SET telegram_link_token = $1 WHERE id = $2", token, userID)
 	return err

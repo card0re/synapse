@@ -132,8 +132,7 @@ export default function SkillCategory() {
                     <h2 className="text-2xl md:text-3xl font-extrabold">Як тут платять за заняття</h2>
                     <p className="text-slate-300 leading-relaxed max-w-[62ch]">
                         Не грошима, а хвилинами. Ти проводиш заняття — отримуєш хвилини на баланс; витрачаєш їх,
-                        щоб навчатися самому. На старті одразу 120 хвилин, а проведені години зараховуються
-                        як волонтерські й перетворюються на сертифікат із QR-перевіркою.
+                        щоб навчатися самому. На старті одразу 120 хвилин.
                     </p>
                     <div className="pt-2">
                         <Link to="/register" className="btn lp-btn lp-btn--primary !bg-slate-50 !text-slate-950">

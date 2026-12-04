@@ -459,18 +459,6 @@ func (u *userUseCase) ModerateMessage(ctx context.Context, text string) string {
 	return text
 }
 
-func (u *userUseCase) CreateCertificate(ctx context.Context, cert *domain.Certificate) error {
-	return u.repo.CreateCertificate(ctx, cert)
-}
-
-func (u *userUseCase) GetCertificate(ctx context.Context, id string) (*domain.CertificateDetails, error) {
-	return u.repo.GetCertificate(ctx, id)
-}
-
-func (u *userUseCase) SetFullName(ctx context.Context, userID, fullName string) error {
-	return u.repo.SetFullName(ctx, userID, fullName)
-}
-
 func (u *userUseCase) SaveTelegramToken(ctx context.Context, userID string, token string) error {
 	return u.repo.SaveTelegramToken(ctx, userID, token)
 }
