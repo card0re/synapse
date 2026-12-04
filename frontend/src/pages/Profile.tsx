@@ -16,6 +16,11 @@ interface Deal { deal_id: string; skill_title: string; initiator_name?: string; 
 interface Review { id: string; reviewer_name: string; score: number; comment: string; created_at: string; }
 interface Achievement { id: string; name: string; description: string; icon: string; is_unlocked: boolean; current_progress: number; target_progress: number; is_claimed: boolean; bonus_minutes: number; }
 
+const DEAL_STATUS: Record<string, string> = {
+    pending: 'Очікує', negotiating: 'Очікує', accepted: 'Схвалено', cancel_requested: 'Запит скасування',
+    disputed: 'Спір (арбітраж)', completed: 'Завершено', cancelled: 'Скасовано', rejected: 'Відхилено',
+}
+
 export default function Profile() {
     const [user, setUser] = useState<User | null>(null)
     const [skills, setSkills] = useState<Skill[]>([])
@@ -31,9 +36,20 @@ export default function Profile() {
     // ?tab=skills — щоб посилання зі стрічки вело прямо на створення навички:
     // вкладка «Навички» четверта й на телефоні не влізає в екран.
     const [searchParams] = useSearchParams()
-    const initialTab = (['learning', 'mentoring', 'skills', 'settings'] as const)
+    const initialTab = (['learning', 'mentoring', 'skills', 'achievements', 'settings'] as const)
         .find(t => t === searchParams.get('tab')) ?? 'learning'
-    const [activeTab, setActiveTab] = useState<'learning' | 'mentoring' | 'skills' | 'settings'>(initialTab)
+    const [activeTab, setActiveTab] = useState<'learning' | 'mentoring' | 'skills' | 'achievements' | 'settings'>(initialTab)
+
+    // Пошта й телефон за замовчуванням приховані: профіль часто показують з екрана
+    const [showPersonal, setShowPersonal] = useState(() => {
+        try { return localStorage.getItem("profile.showPersonal") === "1" } catch { return false }
+    })
+    const togglePersonal = () => setShowPersonal(v => {
+        try { localStorage.setItem("profile.showPersonal", v ? "0" : "1") } catch { /* приватне вікно */ }
+        return !v
+    })
+    const shownEmail = (e?: string) => !e ? e : showPersonal ? e : `${e[0]}•••@${e.split("@")[1] ?? ""}`
+    const shownPhone = (p?: string) => !p ? p : showPersonal ? p : `•••• ${p.replace(/\D/g, "").slice(-2)}`
 
     const [isEditingProfile, setIsEditingProfile] = useState(false)
     const [editForm, setEditForm] = useState({ username: "", phone: "", bio: "", avatar_url: "", city_id: 0 })
@@ -429,163 +445,42 @@ export default function Profile() {
 
             <div className="max-w-6xl mx-auto space-y-6">
 
-                <Card className="border-none shadow-sm bg-white dark:bg-slate-900 overflow-hidden">
-                    <div className="h-32 bg-slate-100 dark:bg-slate-900"/>
-                    <CardContent
-                        className="p-6 pt-0 flex flex-col lg:flex-row items-center lg:items-start justify-between gap-6">
-                        <div
-                            className="flex flex-col sm:flex-row items-center sm:items-start text-center sm:text-left gap-5 w-full lg:w-auto">
+                <Card className="border border-slate-200 dark:border-slate-800 shadow-none bg-white dark:bg-slate-900">
+                    <CardContent className="p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center gap-5">
+                        <div className="flex items-center gap-4 min-w-0 flex-1">
                             <img
                                 src={user?.avatar_url || avatarFallback(user?.username)}
-                                className="w-28 h-28 rounded-3xl object-cover border-4 border-white dark:border-slate-800 shadow-xl -mt-16 bg-white dark:bg-slate-900 z-10 shrink-0"/>
-
-                            <div className="mt-2 sm:mt-3 min-w-0">
-                                <h1 className="text-3xl font-black dark:text-white flex flex-wrap justify-center sm:justify-start items-center gap-3">
-                                    {/* довгий нік без пробілів інакше вилазив за край екрана */}
-                                    <span className="break-all">{user?.username}</span>
-                                    <span
-                                        className="text-sm font-bold bg-yellow-100 dark:bg-yellow-900/30 text-yellow-700 dark:text-yellow-400 px-3 py-1 rounded-full border border-yellow-200 dark:border-yellow-800/50 flex items-center gap-1.5 shadow-sm mt-1 sm:mt-0">
-                                        ★ {user?.rating} <span
-                                        className="text-yellow-400/50">|</span> <span>{reviewCount} відгуків</span>
+                                alt=""
+                                className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl object-cover bg-slate-100 dark:bg-slate-800 shrink-0"/>
+                            <div className="min-w-0">
+                                {/* довгий нік без пробілів інакше вилазив за край екрана */}
+                                <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-slate-950 dark:text-white break-all">{user?.username}</h1>
+                                <p className="mt-1 text-sm text-slate-500 dark:text-slate-400 flex flex-wrap items-center gap-x-4 gap-y-1">
+                                    <span className="inline-flex items-center gap-1 text-slate-700 dark:text-slate-300">
+                                        <Star className="w-4 h-4 text-amber-500 fill-amber-500" aria-hidden="true" />
+                                        {user?.rating} <span className="text-slate-500 dark:text-slate-400">({reviewCount} відгуків)</span>
                                     </span>
-                                </h1>
-                                <p className="text-slate-500 font-medium mt-1 mb-2">{user?.email || "Email не підтверджено"}</p>
-
-                                {unlockedAchievements.length > 0 && (
-                                    <div className="flex flex-wrap justify-center sm:justify-start gap-2 mt-3">
-                                        {unlockedAchievements.map(badge => (
-                                            <div key={`header-${badge.id}`}
-                                                 className="flex items-center gap-1.5 bg-slate-100 dark:bg-slate-800 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 shadow-sm"
-                                                 title={badge.description}>
-                                                <Award className="w-4 h-4 text-amber-600" aria-hidden="true" />
-                                                <span
-                                                    className="text-xs font-bold text-slate-700 dark:text-slate-300">{badge.name}</span>
-                                            </div>
-                                        ))}
-                                    </div>
-                                )}
+                                    <span className="break-all">{shownEmail(user?.email) || "Email не підтверджено"}</span>
+                                </p>
                             </div>
                         </div>
-
-                        <div className="flex gap-3 w-full lg:w-auto justify-center lg:mt-3">
-                            <div
-                                className="flex flex-col items-center justify-center min-w-[120px] px-6 py-3 bg-indigo-50 dark:bg-indigo-900/30 rounded-2xl border border-indigo-100 dark:border-indigo-800/50">
-                                <span
-                                    className="block text-xs font-black text-slate-500 mb-1">Мій баланс</span>
-                                <span
-                                    className="text-2xl font-black text-indigo-600 dark:text-indigo-400 leading-none">{user?.balance_minutes}
-                                    <small className="text-sm">хв</small></span>
+                        <div className="grid grid-cols-2 gap-3 shrink-0">
+                            <div className="rounded-xl bg-slate-50 dark:bg-slate-800/60 px-4 py-3 min-w-[132px]">
+                                <p className="text-xs text-slate-500 dark:text-slate-400">Баланс</p>
+                                <p className="text-2xl font-semibold text-indigo-600 dark:text-indigo-400 tabular-nums">{user?.balance_minutes} <span className="text-sm font-medium">хв</span></p>
                             </div>
-                            <div
-                                className="flex flex-col items-center justify-center min-w-[120px] px-6 py-3 bg-amber-50 dark:bg-amber-900/20 rounded-2xl border border-amber-100 dark:border-amber-800/50">
-                                <span
-                                    className="block text-xs font-black text-slate-500 mb-1">У сейфі</span>
-                                <span
-                                    className="text-2xl font-black text-amber-600 leading-none">{user?.frozen_minutes || 0}
-                                    <small className="text-sm">хв</small></span>
+                            <div className="rounded-xl bg-slate-50 dark:bg-slate-800/60 px-4 py-3 min-w-[132px]" title="Хвилини чекають, поки обидві сторони підтвердять заняття">
+                                <p className="text-xs text-slate-500 dark:text-slate-400">Заморожено</p>
+                                <p className="text-2xl font-semibold text-slate-900 dark:text-slate-100 tabular-nums">{user?.frozen_minutes || 0} <span className="text-sm font-medium">хв</span></p>
                             </div>
                         </div>
                     </CardContent>
-
-                    <div className="px-6 pb-6 mt-[-10px]">
-                        <div
-                            className="bg-slate-50 dark:bg-slate-800/50 p-6 rounded-3xl border border-slate-100 dark:border-slate-800 w-full shadow-inner">
-                            <div className="flex justify-between items-end mb-4">
-                                <div>
-                                    <span
-                                        className="font-black text-slate-800 dark:text-slate-200 text-xl flex items-center gap-2">
-                                        Ваші досягнення
-                                        <button
-                                            onClick={() => setIsAchievementInfoModalOpen(true)}
-                                            className="w-6 h-6 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 text-sm font-bold flex items-center justify-center hover:bg-amber-200 hover:text-amber-700 dark:hover:bg-amber-900/60 dark:hover:text-amber-300 transition-colors"
-                                            title="Дізнатися більше про досягнення"
-                                        >
-                                            !
-                                        </button>
-                                    </span>
-                                    <span
-                                        className="text-sm text-slate-500 font-medium mt-1 block">Відкрито {unlockedAchievements.length} з {achievements.length}.</span>
-                                </div>
-                                <span
-                                    className="font-black text-3xl text-indigo-600 dark:text-indigo-400">{progressPercent}%</span>
-                            </div>
-                            <div
-                                className="w-full h-4 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden mb-6 shadow-inner">
-                                <div
-                                    className="h-full bg-indigo-600 transition-all duration-1000"
-                                    style={{width: `${progressPercent}%`}}></div>
-                            </div>
-
-                            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-4">
-                                {achievements.map((badge, index) => {
-                                    const isAvailable = index === 0 || achievements[index - 1].is_unlocked;
-                                    const isUnlocked = badge.is_unlocked;
-                                    const isClaimed = badge.is_claimed;
-
-                                    let cardStyle = "";
-                                    let badgeStyle = "";
-
-                                    if (isUnlocked && !isClaimed) {
-                                        cardStyle = "bg-green-50 border-green-300 dark:bg-green-900/20 dark:border-green-700 hover:scale-105 shadow-md ring-2 ring-green-500/30";
-                                        badgeStyle = "bg-green-100 text-green-700 border-green-200 dark:bg-green-900/40 dark:text-green-400";
-                                    } else if (isUnlocked && isClaimed) {
-                                        cardStyle = "bg-amber-50 border-amber-200 dark:bg-amber-900/20 dark:border-amber-800 shadow-sm";
-                                        badgeStyle = "bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-900/40 dark:text-amber-400";
-                                    } else if (isAvailable) {
-                                        cardStyle = "bg-white border-indigo-200 dark:bg-slate-800 dark:border-indigo-700/50 shadow-md ring-1 ring-indigo-500/20";
-                                        badgeStyle = "bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-900/40 dark:text-indigo-400";
-                                    } else {
-                                        cardStyle = "bg-slate-50 border-slate-200 opacity-60 grayscale dark:bg-slate-900/50 dark:border-slate-800";
-                                        badgeStyle = "bg-white text-slate-500 border-slate-200 dark:bg-slate-800 dark:border-slate-700";
-                                    }
-
-                                    return (
-                                        <div key={badge.id}
-                                             className={`relative flex flex-col items-center p-4 rounded-2xl border text-center transition-all duration-300 ${cardStyle}`}>
-                                            {!isAvailable && (
-                                                <div
-                                                    className="absolute top-3 right-3 text-slate-400 dark:text-slate-500">
-                                                    <Lock size={16}/>
-                                                </div>
-                                            )}
-                                            <Award className="w-8 h-8 mb-3 text-amber-600" aria-hidden="true" />
-                                            <span
-                                                className="text-sm font-black text-slate-800 dark:text-slate-200 leading-tight mb-1">{badge.name}</span>
-                                            <span
-                                                className="text-xs font-medium text-slate-500 mb-4 leading-snug flex-1">{badge.description}</span>
-
-                                            {isAvailable && !isUnlocked && (
-                                                <div
-                                                    className="w-full h-1.5 bg-slate-100 dark:bg-slate-900 rounded-full mb-3 overflow-hidden shadow-inner">
-                                                    <div className="h-full bg-indigo-500 transition-all duration-1000"
-                                                         style={{width: `${Math.min(100, (badge.current_progress / badge.target_progress) * 100)}%`}}></div>
-                                                </div>
-                                            )}
-
-                                            {isUnlocked && !isClaimed ? (
-                                                <Button
-                                                    onClick={() => handleClaimBonus(badge.id, badge.bonus_minutes)}
-                                                    size="sm"
-                                                    className="w-full bg-green-600 hover:bg-green-700 text-white font-bold text-xs h-8 animate-pulse shadow-md"
-                                                >
-                                                    Забрати {badge.bonus_minutes} хв
-                                                </Button>
-                                            ) : (
-                                                <span
-                                                    className={`text-xs   font-black px-3 py-1.5 rounded-full w-full border ${badgeStyle}`}>
-                                                    {isAvailable && !isUnlocked ? `${badge.current_progress} / ${badge.target_progress}` : isClaimed ? 'Отримано' : 'Заблоковано'}
-                                                </span>
-                                            )}
-                                        </div>
-                                    )
-                                })}
-                            </div>
-                        </div>
-                    </div>
                 </Card>
 
+                <div className="sticky top-0 z-20 -mx-4 md:-mx-8 px-4 md:px-8 py-2 bg-slate-50 dark:bg-slate-950">
                 <div
-                    className="flex p-1.5 bg-slate-200/50 dark:bg-slate-900 rounded-2xl w-full border border-slate-200 dark:border-slate-800 overflow-x-auto custom-scrollbar">
+                    role="tablist"
+                    className="flex gap-1 p-1 bg-slate-100 dark:bg-slate-900 rounded-xl w-full border border-slate-200 dark:border-slate-800 overflow-x-auto custom-scrollbar">
                     {[
                         {
                             id: 'learning',
@@ -598,14 +493,16 @@ export default function Profile() {
                             count: incomingDeals.filter(d => d.status === 'pending' || d.status === 'cancel_requested').length
                         },
                         {id: 'skills', label: 'Навички', count: skills.length},
+                        {id: 'achievements', label: 'Досягнення', count: achievements.filter(a => a.is_unlocked && !a.is_claimed).length},
                         {id: 'settings', label: 'Налаштування', count: 0}
                     ].map(tab => (
-                        <button key={tab.id} onClick={() => setActiveTab(tab.id as any)}
-                                className={`flex whitespace-nowrap items-center gap-2 px-5 py-3 rounded-xl text-sm font-black transition-all shrink-0 flex-none sm:flex-1 justify-center ${activeTab === tab.id ? 'bg-white dark:bg-slate-800 shadow-md text-indigo-600 dark:text-indigo-400' : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'}`}>
+                        <button key={tab.id} role="tab" aria-selected={activeTab === tab.id} onClick={() => setActiveTab(tab.id as any)}
+                                className={`flex whitespace-nowrap items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium transition-colors shrink-0 flex-none sm:flex-1 justify-center ${activeTab === tab.id ? 'bg-white dark:bg-slate-800 text-slate-950 dark:text-white border border-slate-200 dark:border-slate-700' : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 border border-transparent'}`}>
                             {tab.label} {tab.count > 0 && <span
-                            className="bg-red-500 text-white text-xs px-1.5 py-0.5 rounded-full animate-pulse">{tab.count}</span>}
+                            className="bg-indigo-600 text-white text-xs font-medium min-w-[20px] h-5 px-1.5 rounded-full inline-flex items-center justify-center tabular-nums">{tab.count}</span>}
                         </button>
                     ))}
+                </div>
                 </div>
 
                 <div className="animate-in fade-in slide-in-from-bottom-2 duration-300">
@@ -613,8 +510,7 @@ export default function Profile() {
                     {activeTab === 'learning' && (
                         <div className="grid grid-cols-1 gap-4">
                             <div className="flex justify-between items-center mb-2 px-1">
-                                <h3 className="text-xl font-black text-slate-800 dark:text-slate-200">Я учень (Уроки,
-                                    які я замовив)</h3>
+                                <h3 className="text-xl font-semibold text-slate-800 dark:text-slate-200">Уроки, які я замовив</h3>
                             </div>
                             {outgoingDeals.filter(d => d.status !== 'completed' && d.status !== 'cancelled' && d.status !== 'rejected').length === 0 ? (
                                 <p className="text-slate-400 italic p-12 text-center bg-white dark:bg-slate-900 rounded-3xl border border-dashed border-slate-300 dark:border-slate-700">Ви
@@ -632,7 +528,7 @@ export default function Profile() {
                                                 <div className="w-full">
                                                     <div className="flex justify-between items-start">
                                                         <span
-                                                            className="text-xs font-black text-indigo-500 ">{deal.status === 'pending' ? 'Очікує' : deal.status === 'accepted' ? 'Схвалено' : deal.status === 'disputed' ? 'Спір (Арбітраж)' : deal.status}</span>
+                                                            className="text-xs font-black text-indigo-500 ">{DEAL_STATUS[deal.status] ?? deal.status}</span>
                                                     </div>
                                                     <h4 className="text-xl font-bold dark:text-white leading-tight mt-1">{deal.skill_title}</h4>
                                                     <p className="text-slate-500 text-sm mt-1">Викладач: <span
@@ -643,21 +539,21 @@ export default function Profile() {
                                             <div className="flex flex-wrap gap-3 w-full md:w-auto justify-end">
                                                 {deal.meeting_url && deal.status === 'accepted' &&
                                                     <a href={deal.meeting_url} target="_blank" rel="noreferrer"
-                                                       className="inline-flex items-center border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 px-5 py-2.5 rounded-xl font-medium">
+                                                       className="h-10 px-4 rounded-xl text-sm font-medium inline-flex items-center justify-center border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800">
                                                         Google Meet</a>}
                                                 {deal.status === 'pending' && <Button variant="outline"
-                                                                                      className="border-red-200 dark:border-red-900/30 text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-xl font-bold"
+                                                                                      className="h-10 px-4 rounded-xl text-sm font-medium inline-flex items-center justify-center border-red-200 dark:border-red-900/30 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20"
                                                                                       onClick={() => confirmAction("Скасувати? Хвилини повернуться.", () => handleDealAction(deal.deal_id, 'cancelled'))}>Скасувати</Button>}
                                                 {deal.status === 'accepted' && <Button variant="outline"
-                                                                                       className="border-red-200 dark:border-red-900/30 text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-xl font-bold"
+                                                                                       className="h-10 px-4 rounded-xl text-sm font-medium inline-flex items-center justify-center border-red-200 dark:border-red-900/30 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20"
                                                                                        onClick={() => confirmAction("Виникли проблеми? Хвилини залишаться замороженими до рішення адміна.", () => handleDealAction(deal.deal_id, 'disputed'))}>
                                                     Спір</Button>}
                                                 {deal.status === 'accepted' && <Button variant="outline"
-                                                                                       className="text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700 rounded-xl font-medium"
+                                                                                       className="h-10 px-4 rounded-xl text-sm font-medium inline-flex items-center justify-center text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700"
                                                                                        onClick={() => confirmAction("Запросити скасування у майстра?", () => handleDealAction(deal.deal_id, 'cancelled'))}>Запросити
                                                     скасування</Button>}
                                                 {deal.status === 'accepted' && <Button
-                                                    className="bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-medium"
+                                                    className="h-10 px-4 rounded-xl text-sm font-medium inline-flex items-center justify-center bg-indigo-600 hover:bg-indigo-700 text-white"
                                                     onClick={() => confirmAction("Завершити урок?", () => handleCompleteDeal(deal.deal_id, deal.master_id))}>
                                                     Завершити</Button>}
                                             </div>
@@ -670,8 +566,7 @@ export default function Profile() {
 
                     {activeTab === 'mentoring' && (
                         <div className="grid grid-cols-1 gap-4">
-                            <h3 className="text-xl font-black px-1 mb-2 text-slate-800 dark:text-slate-200">Я вчитель
-                                (Запити до мене)</h3>
+                            <h3 className="text-xl font-semibold px-1 mb-2 text-slate-800 dark:text-slate-200">Запити на мої уроки</h3>
                             {incomingDeals.filter(d => d.status !== 'completed' && d.status !== 'cancelled' && d.status !== 'rejected').length === 0 ? (
                                 <p className="text-slate-400 italic p-12 text-center bg-white dark:bg-slate-900 rounded-3xl border border-dashed border-slate-300 dark:border-slate-700">Немає
                                     активних запитів до вас.</p>
@@ -687,7 +582,7 @@ export default function Profile() {
                                                 </div>
                                                 <div>
                                                     <span
-                                                        className="text-xs font-black text-green-600 ">{deal.status === 'cancel_requested' ? 'Запит скасування' : deal.status === 'disputed' ? 'Спір (Арбітраж)' : deal.status}</span>
+                                                        className="text-xs font-black text-green-600 ">{DEAL_STATUS[deal.status] ?? deal.status}</span>
                                                     <h4 className="text-xl font-bold dark:text-white leading-tight mt-1">{deal.skill_title}</h4>
                                                     <p className="text-slate-500 text-sm mt-1">Учень: <span
                                                         className="font-bold text-slate-700 dark:text-slate-300">{deal.initiator_name}</span>
@@ -719,28 +614,28 @@ export default function Profile() {
                                                                 <div className="flex flex-col gap-2 w-full">
                                                                     <Button
                                                                         onClick={() => handleDealAction(deal.deal_id, 'accepted', scheduledTime)}
-                                                                        className="bg-blue-600 hover:bg-blue-700 w-full text-white font-bold"
+                                                                        className="h-10 px-4 rounded-xl text-sm font-medium inline-flex items-center justify-center w-full bg-indigo-600 hover:bg-indigo-700 text-white"
                                                                         disabled={!scheduledTime}>Схвалити та створити
                                                                         Meet</Button>
                                                                     <Button variant="outline"
                                                                             onClick={() => setAcceptingDealId(null)}
-                                                                            className="w-full dark:border-slate-700 dark:text-slate-300">Скасувати</Button>
+                                                                            className="h-10 px-4 rounded-xl text-sm font-medium inline-flex items-center justify-center w-full dark:border-slate-700 dark:text-slate-300">Скасувати</Button>
                                                                 </div>
                                                             </div>
                                                         ) : (
                                                             <div className="flex gap-2 w-full">
                                                                 <Button onClick={() => setAcceptingDealId(deal.deal_id)}
-                                                                        className="bg-green-600 hover:bg-green-700 flex-1 font-bold">Прийняти</Button>
+                                                                        className="h-10 px-4 rounded-xl text-sm font-medium inline-flex items-center justify-center flex-1 bg-indigo-600 hover:bg-indigo-700 text-white">Прийняти</Button>
                                                                 <Button
                                                                     onClick={() => handleDealAction(deal.deal_id, 'rejected')}
-                                                                    className="bg-red-100 dark:bg-red-900/20 text-red-700 dark:text-red-400 hover:bg-red-200 dark:hover:bg-red-900/40 flex-1 font-bold">Відхилити</Button>
+                                                                    variant="outline" className="h-10 px-4 rounded-xl text-sm font-medium inline-flex items-center justify-center flex-1 border-red-200 dark:border-red-900/30 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20">Відхилити</Button>
                                                             </div>
                                                         )}
                                                     </div>
                                                 )}
                                                 {deal.meeting_url && deal.status === 'accepted' &&
                                                     <a href={deal.meeting_url} target="_blank" rel="noreferrer"
-                                                       className="inline-flex items-center border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 px-5 py-2.5 rounded-xl font-medium flex items-center h-full">
+                                                       className="h-10 px-4 rounded-xl text-sm font-medium inline-flex items-center justify-center border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800">
                                                         Ввійти у Google Meet</a>}
                                             </div>
                                         </CardContent>
@@ -886,6 +781,104 @@ export default function Profile() {
                         </div>
                     )}
 
+                    {activeTab === 'achievements' && (
+                        <Card className="border border-slate-200 dark:border-slate-800 shadow-none bg-white dark:bg-slate-900">
+                            <CardContent className="p-5 sm:p-6">
+                            <div className="flex justify-between items-end mb-4">
+                                <div>
+                                    <span
+                                        className="font-black text-slate-800 dark:text-slate-200 text-xl flex items-center gap-2">
+                                        Ваші досягнення
+                                        <button
+                                            onClick={() => setIsAchievementInfoModalOpen(true)}
+                                            className="w-6 h-6 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 text-sm font-bold flex items-center justify-center hover:bg-amber-200 hover:text-amber-700 dark:hover:bg-amber-900/60 dark:hover:text-amber-300 transition-colors"
+                                            title="Дізнатися більше про досягнення"
+                                        >
+                                            !
+                                        </button>
+                                    </span>
+                                    <span
+                                        className="text-sm text-slate-500 font-medium mt-1 block">Відкрито {unlockedAchievements.length} з {achievements.length}.</span>
+                                </div>
+                                <span
+                                    className="font-black text-3xl text-indigo-600 dark:text-indigo-400">{progressPercent}%</span>
+                            </div>
+                            <div
+                                className="w-full h-4 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden mb-6 shadow-inner">
+                                <div
+                                    className="h-full bg-indigo-600 transition-all duration-1000"
+                                    style={{width: `${progressPercent}%`}}></div>
+                            </div>
+
+                            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-4">
+                                {achievements.map((badge, index) => {
+                                    const isAvailable = index === 0 || achievements[index - 1].is_unlocked;
+                                    const isUnlocked = badge.is_unlocked;
+                                    const isClaimed = badge.is_claimed;
+
+                                    let cardStyle = "";
+                                    let badgeStyle = "";
+
+                                    if (isUnlocked && !isClaimed) {
+                                        cardStyle = "bg-green-50 border-green-300 dark:bg-green-900/20 dark:border-green-700 hover:scale-105 shadow-md ring-2 ring-green-500/30";
+                                        badgeStyle = "bg-green-100 text-green-700 border-green-200 dark:bg-green-900/40 dark:text-green-400";
+                                    } else if (isUnlocked && isClaimed) {
+                                        cardStyle = "bg-amber-50 border-amber-200 dark:bg-amber-900/20 dark:border-amber-800 shadow-sm";
+                                        badgeStyle = "bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-900/40 dark:text-amber-400";
+                                    } else if (isAvailable) {
+                                        cardStyle = "bg-white border-indigo-200 dark:bg-slate-800 dark:border-indigo-700/50 shadow-md ring-1 ring-indigo-500/20";
+                                        badgeStyle = "bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-900/40 dark:text-indigo-400";
+                                    } else {
+                                        cardStyle = "bg-slate-50 border-slate-200 opacity-60 grayscale dark:bg-slate-900/50 dark:border-slate-800";
+                                        badgeStyle = "bg-white text-slate-500 border-slate-200 dark:bg-slate-800 dark:border-slate-700";
+                                    }
+
+                                    return (
+                                        <div key={badge.id}
+                                             className={`relative flex flex-col items-center p-4 rounded-2xl border text-center transition-all duration-300 ${cardStyle}`}>
+                                            {!isAvailable && (
+                                                <div
+                                                    className="absolute top-3 right-3 text-slate-400 dark:text-slate-500">
+                                                    <Lock size={16}/>
+                                                </div>
+                                            )}
+                                            <Award className="w-8 h-8 mb-3 text-amber-600" aria-hidden="true" />
+                                            <span
+                                                className="text-sm font-black text-slate-800 dark:text-slate-200 leading-tight mb-1">{badge.name}</span>
+                                            <span
+                                                className="text-xs font-medium text-slate-500 mb-4 leading-snug flex-1">{badge.description}</span>
+
+                                            {isAvailable && !isUnlocked && (
+                                                <div
+                                                    className="w-full h-1.5 bg-slate-100 dark:bg-slate-900 rounded-full mb-3 overflow-hidden shadow-inner">
+                                                    <div className="h-full bg-indigo-500 transition-all duration-1000"
+                                                         style={{width: `${Math.min(100, (badge.current_progress / badge.target_progress) * 100)}%`}}></div>
+                                                </div>
+                                            )}
+
+                                            {isUnlocked && !isClaimed ? (
+                                                <Button
+                                                    onClick={() => handleClaimBonus(badge.id, badge.bonus_minutes)}
+                                                    size="sm"
+                                                    className="w-full bg-green-600 hover:bg-green-700 text-white font-bold text-xs h-8 animate-pulse shadow-md"
+                                                >
+                                                    Забрати {badge.bonus_minutes} хв
+                                                </Button>
+                                            ) : (
+                                                <span
+                                                    className={`text-xs   font-black px-3 py-1.5 rounded-full w-full border ${badgeStyle}`}>
+                                                    {isAvailable && !isUnlocked ? `${badge.current_progress} / ${badge.target_progress}` : isClaimed ? 'Отримано' : 'Заблоковано'}
+                                                </span>
+                                            )}
+                                        </div>
+                                    )
+                                })}
+                            </div>
+                        
+                            </CardContent>
+                        </Card>
+                    )}
+
                     {/* НАЛАШТУВАННЯ */}
                     {activeTab === 'settings' && (
                         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
@@ -899,6 +892,17 @@ export default function Profile() {
                                     </Button>
                                 </CardHeader>
                                 <CardContent>
+                                    <label className="flex items-center justify-between gap-4 mb-5 p-4 rounded-xl border border-slate-200 dark:border-slate-700 cursor-pointer">
+                                        <span>
+                                            <span className="block font-medium text-slate-900 dark:text-slate-100">Приховувати пошту й телефон</span>
+                                            <span className="block text-sm text-slate-500 dark:text-slate-400">У профілі вони показуються як m•••@gmail.com. Інші користувачі їх не бачать ніколи.</span>
+                                        </span>
+                                        <button type="button" role="switch" aria-checked={!showPersonal} onClick={togglePersonal}
+                                                aria-label="Приховувати пошту й телефон"
+                                                className={`relative shrink-0 w-11 h-6 rounded-full transition-colors ${!showPersonal ? 'bg-indigo-600' : 'bg-slate-300 dark:bg-slate-600'}`}>
+                                            <span className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white transition-transform ${!showPersonal ? 'translate-x-5' : ''}`} />
+                                        </button>
+                                    </label>
                                     {isEditingProfile ? (
                                         <form onSubmit={handleUpdateProfile} className="space-y-4">
                                             <div className="space-y-2">
@@ -957,13 +961,13 @@ export default function Profile() {
                                             <div
                                                 className="flex flex-col gap-2 bg-slate-50 dark:bg-slate-800/50 p-4 rounded-xl border border-slate-100 dark:border-slate-800">
                                                 <p><span
-                                                    className="font-bold">Телефон:</span> {user?.phone_number || "Не вказано"}
+                                                    className="font-bold">Телефон:</span> {shownPhone(user?.phone_number) || "Не вказано"}
                                                 </p>
                                                 <p><span
                                                     className="font-bold">Місто:</span> {cities.find(c => c.id === user?.city_id)?.name || "Не вказано"}
                                                 </p>
                                                 <p><span
-                                                    className="font-bold">Email:</span> {user?.email || "Не підтверджено"}
+                                                    className="font-bold">Email:</span> {shownEmail(user?.email) || "Не підтверджено"}
                                                 </p>
                                             </div>
                                         </div>
@@ -1077,6 +1081,7 @@ export default function Profile() {
                         </div>
                     )}
                 </div>
+                {activeTab === 'settings' && (
                 <div className="pt-2">
                     <Button
                         variant="outline"
@@ -1086,6 +1091,7 @@ export default function Profile() {
                         <LogOut className="w-4 h-4 mr-2"/> Вийти з акаунта
                     </Button>
                 </div>
+                )}
             </div>
         </div>
     )
