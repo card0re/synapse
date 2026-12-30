@@ -2,6 +2,7 @@ package http
 
 import (
 	"crypto/rand"
+	"errors"
 	"fmt"
 	"github.com/card0re/synapse/internal/auth"
 	"github.com/card0re/synapse/internal/domain"
@@ -344,6 +345,15 @@ func (h *Handler) getFeed(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"feed": feed})
 }
 
+func dealError(c *gin.Context, err error) {
+	var rule domain.RuleError
+	if errors.As(err, &rule) {
+		c.JSON(http.StatusBadRequest, gin.H{"error": rule.Error()})
+		return
+	}
+	serverError(c, err)
+}
+
 func (h *Handler) createDeal(c *gin.Context) {
 	var input createDealInput
 	if err := c.BindJSON(&input); err != nil {
@@ -352,7 +362,7 @@ func (h *Handler) createDeal(c *gin.Context) {
 	}
 
 	if err := h.userUC.CreateDeal(c.Request.Context(), input.SkillID, currentUserID(c)); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		dealError(c, err)
 		return
 	}
 
@@ -492,21 +502,17 @@ func (h *Handler) loginWithEmail(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"message": "Успешный вход", "token": token, "user": user})
 }
 
-func dealTransitionAllowed(isInitiator bool, current, next string) bool {
-	if isInitiator {
-		switch current {
-		case "pending", "negotiating":
-			return next == "cancelled"
-		case "accepted":
-			return next == "completed" || next == "disputed" || next == "cancelled"
-		}
-		return false
-	}
-	switch current {
+func dealTransitionAllowed(deal *domain.Deal, me, next string) bool {
+	switch deal.Status {
 	case "pending", "negotiating":
-		return next == "accepted" || next == "rejected"
+		if me == deal.InitiatorID {
+			return next == "cancelled"
+		}
+		return me == deal.ReceiverID && (next == "accepted" || next == "rejected")
+	case "accepted":
+		return me == deal.StudentID && (next == "completed" || next == "disputed" || next == "cancelled")
 	case "cancel_requested":
-		return next == "cancelled"
+		return me == deal.TeacherID && (next == "cancelled" || next == "accepted")
 	}
 	return false
 }
@@ -539,14 +545,14 @@ func (h *Handler) updateDealStatus(c *gin.Context) {
 
 	if !isAdmin(c) {
 		deal, err := h.userUC.GetDealByID(c.Request.Context(), dealID)
-		if err != nil || !dealTransitionAllowed(deal.InitiatorID == currentUserID(c), deal.Status, input.Status) {
+		if err != nil || !dealTransitionAllowed(deal, currentUserID(c), input.Status) {
 			c.JSON(http.StatusForbidden, gin.H{"error": "Цю дію з угодою виконує інша сторона"})
 			return
 		}
 	}
 
 	if err := h.userUC.UpdateDealStatus(c.Request.Context(), dealID, input.Status, input.ScheduledAt); err != nil {
-		serverError(c, err)
+		dealError(c, err)
 		return
 	}
 
@@ -729,6 +735,7 @@ func (h *Handler) toggleBan(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Помилка блокування"})
 		return
 	}
+	disconnectUser(userID)
 	c.JSON(http.StatusOK, gin.H{"message": "Статус блокування змінено!"})
 }
 
@@ -921,14 +928,7 @@ func (h *Handler) MarkChatAsRead(c *gin.Context) {
 
 	h.userUC.MarkChatAsRead(c.Request.Context(), userID, partnerID)
 
-	manager.mu.Lock()
-	for clientConn := range manager.clients[partnerID] {
-		clientConn.WriteJSON(map[string]interface{}{
-			"type":      "read_receipt",
-			"reader_id": userID,
-		})
-	}
-	manager.mu.Unlock()
+	broadcastToUser(partnerID, map[string]interface{}{"type": "read_receipt", "reader_id": userID})
 
 	c.Status(http.StatusOK)
 }

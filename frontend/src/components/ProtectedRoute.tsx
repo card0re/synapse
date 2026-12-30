@@ -34,7 +34,7 @@ export default function ProtectedRoute() {
     useEffect(() => {
         if (lastMessage) {
             if (lastMessage.type === "new_message" || (!lastMessage.type && lastMessage.sender_id)) {
-                if (!window.location.pathname.includes(`/chat/${lastMessage.sender_id}`)) {
+                if (lastMessage.sender_id !== userId && !window.location.pathname.includes(`/chat/${lastMessage.sender_id}`)) {
                     setUnreadChatCount(prev => prev + 1)
                 }
             }

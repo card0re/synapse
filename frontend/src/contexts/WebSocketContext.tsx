@@ -1,16 +1,19 @@
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { WS_URL } from "@/lib/api"
 
 interface WSContextType {
-    ws: WebSocket | null;
+    send: (payload: object) => boolean;
     lastMessage: any | null;
+    reconnects: number;
 }
 
-const WebSocketContext = createContext<WSContextType>({ ws: null, lastMessage: null });
+const WebSocketContext = createContext<WSContextType>({ send: () => false, lastMessage: null, reconnects: 0 });
 
 export const WebSocketProvider = ({ children }: { children: React.ReactNode }) => {
-    const [ws, setWs] = useState<WebSocket | null>(null);
+    const socketRef = useRef<WebSocket | null>(null);
     const [lastMessage, setLastMessage] = useState<any | null>(null);
+    const [reconnects, setReconnects] = useState(0);
 
     useEffect(() => {
         const userId = localStorage.getItem("userId");
@@ -18,24 +21,51 @@ export const WebSocketProvider = ({ children }: { children: React.ReactNode }) =
 
         if (!userId || !token) return;
 
-        const socket = new WebSocket(`${WS_URL}/ws`, ["bearer", token]);
+        let timer: ReturnType<typeof setTimeout>;
+        let delay = 1000;
+        let opened = false;
+        let stopped = false;
 
-        socket.onopen = () => console.log("🟢 WS підключено (Global Context)");
+        const connect = () => {
+            const socket = new WebSocket(`${WS_URL}/ws`, ["bearer", token]);
+            socketRef.current = socket;
 
-        socket.onmessage = (event) => {
-            const data = JSON.parse(event.data);
-            setLastMessage(data);
+            socket.onopen = () => {
+                delay = 1000;
+                if (opened) setReconnects(n => n + 1);
+                opened = true;
+            };
+
+            socket.onmessage = (event) => {
+                const data = JSON.parse(event.data);
+                flushSync(() => setLastMessage(data));
+            };
+
+            socket.onclose = () => {
+                if (stopped) return;
+                timer = setTimeout(connect, delay);
+                delay = Math.min(delay * 2, 30000);
+            };
         };
 
-        setWs(socket);
+        connect();
 
         return () => {
-            socket.close();
+            stopped = true;
+            clearTimeout(timer);
+            socketRef.current?.close();
         };
     }, []);
 
+    const send = useCallback((payload: object) => {
+        const socket = socketRef.current;
+        if (socket?.readyState !== 1) return false;
+        socket.send(JSON.stringify(payload));
+        return true;
+    }, []);
+
     return (
-        <WebSocketContext.Provider value={{ ws, lastMessage }}>
+        <WebSocketContext.Provider value={{ send, lastMessage, reconnects }}>
             {children}
         </WebSocketContext.Provider>
     );

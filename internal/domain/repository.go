@@ -8,6 +8,10 @@ import (
 
 var ErrUserNotFound = errors.New("user not found")
 
+type RuleError string
+
+func (e RuleError) Error() string { return string(e) }
+
 type Notifier interface {
 	SendNotification(telegramID int64, text string) error
 }
@@ -29,14 +33,14 @@ type UserRepository interface {
 	CreateReview(ctx context.Context, dealID, reviewerID, targetID string, score int, comment *string) error
 	CreateUserWithEmail(ctx context.Context, email, passwordHash, username string) (*User, error)
 	GetUserByEmail(ctx context.Context, email string) (*User, error)
-	AcceptDeal(ctx context.Context, dealID string) error
 	CompleteDeal(ctx context.Context, dealID string) error
 	GetOutgoingDeals(ctx context.Context, initiatorID string) ([]OutgoingDeal, error)
 	AdminUpdateUser(ctx context.Context, userID string, balance int, rating float64, phone string, username string, email string, role string) error
 	SetEmailCode(ctx context.Context, email, code string) error
 	VerifyEmailCode(ctx context.Context, email, code string) error
 	LinkEmail(ctx context.Context, userID, email string) error
-	SetEmailVerified(ctx context.Context, userID string) error
+	ClaimByVerifiedEmail(ctx context.Context, userID string, now time.Time) error
+	SessionRevoked(ctx context.Context, userID string, issuedAt time.Time) (bool, error)
 	ToggleBan(ctx context.Context, userID string) error
 	GetAllDealsAdmin(ctx context.Context) ([]AdminDeal, error)
 	GetUserByID(ctx context.Context, id string) (*User, error)
@@ -49,7 +53,9 @@ type UserRepository interface {
 	DeleteNews(ctx context.Context, id int) error
 	UpdateNews(ctx context.Context, id int, title, content string) error
 	GetCities(ctx context.Context) ([]City, error)
-	SaveMessage(ctx context.Context, msg Message) error
+	SaveMessage(ctx context.Context, msg *Message) error
+	EditMessage(ctx context.Context, id int, senderID, receiverID, text string) (bool, error)
+	ReactToMessage(ctx context.Context, id int, userID, partnerID, reaction string) (bool, error)
 	GetDealMessages(ctx context.Context, dealID string) ([]Message, error)
 	GetUserChats(ctx context.Context, userID string) ([]ChatContact, error)
 	GetChatHistory(ctx context.Context, user1, user2 string) ([]Message, error)
@@ -80,7 +86,8 @@ type UserRepository interface {
 	ResolveReport(ctx context.Context, reportID string, status string) error
 	GetDealStatusNotificationData(ctx context.Context, dealID string) (DealStatusNotificationData, error)
 	GetUserTelegramID(ctx context.Context, userID string) (*int64, error)
-	GetUpcomingDeals(ctx context.Context) ([]Deal, error)
+	ClaimUpcomingDeals(ctx context.Context) ([]Deal, error)
+	GetExpiredDeals(ctx context.Context) ([]Deal, error)
 	SearchUsers(ctx context.Context, query string, excludeID string) ([]User, error)
 }
 
@@ -102,12 +109,12 @@ type UserUseCase interface {
 	GetUserByEmail(ctx context.Context, email string) (*User, error)
 	CreateUserWithEmail(ctx context.Context, email, passwordHash, username string) (*User, error)
 	GoogleLogin(ctx context.Context, googleToken string) (string, *User, error)
-	AcceptDeal(ctx context.Context, dealID string) error
 	CompleteDeal(ctx context.Context, dealID string) error
 	GetOutgoingDeals(ctx context.Context, initiatorID string) ([]OutgoingDeal, error)
 	SetEmailCode(ctx context.Context, email, code string) error
 	VerifyEmailCode(ctx context.Context, email, code string) error
 	LinkEmail(ctx context.Context, userID, email string) error
+	SessionRevoked(ctx context.Context, userID string, issuedAt time.Time) (bool, error)
 	ToggleBan(ctx context.Context, userID string) error
 	AdminUpdateUser(ctx context.Context, userID string, balance int, rating float64, phone string, username string, email string, role string) error
 	GetAllDealsAdmin(ctx context.Context) ([]AdminDeal, error)
@@ -121,7 +128,9 @@ type UserUseCase interface {
 	DeleteNews(ctx context.Context, id int) error
 	UpdateNews(ctx context.Context, id int, title, content string) error
 	GetCities(ctx context.Context) ([]City, error)
-	SaveMessage(ctx context.Context, msg Message) error
+	SaveMessage(ctx context.Context, msg *Message) error
+	EditMessage(ctx context.Context, id int, senderID, receiverID, text string) (bool, error)
+	ReactToMessage(ctx context.Context, id int, userID, partnerID, reaction string) (bool, error)
 	GetDealMessages(ctx context.Context, dealID string) ([]Message, error)
 	GetChatHistory(ctx context.Context, user1, user2 string) ([]Message, error)
 	GetUserChats(ctx context.Context, userID string) ([]ChatContact, error)

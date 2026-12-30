@@ -85,8 +85,12 @@ func (stubUseCase) GetUserByID(_ context.Context, id string) (*domain.User, erro
 	return &domain.User{ID: id}, nil
 }
 
+func (stubUseCase) SessionRevoked(context.Context, string, time.Time) (bool, error) {
+	return false, nil
+}
+
 func (stubUseCase) GetDealByID(context.Context, string) (*domain.Deal, error) {
-	return &domain.Deal{ID: "d-1", InitiatorID: "owner", ReceiverID: "master", Status: "accepted"}, nil
+	return &domain.Deal{ID: "d-1", InitiatorID: "owner", ReceiverID: "master", StudentID: "owner", TeacherID: "master", Status: "accepted"}, nil
 }
 
 func (stubUseCase) GetSkillByID(context.Context, string) (*domain.Skill, error) {

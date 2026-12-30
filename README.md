@@ -71,7 +71,7 @@ git clone https://github.com/card0re/synapse.git
 cd synapse
 
 cp .env.example .env          # fill in JWT_SECRET_KEY at minimum
-docker compose up -d          # postgres on 5432, redis on 6379, adminer on 8081
+docker compose up -d          # postgres on 5432, adminer on 8081
 go run ./cmd/api              # API on :8080
 
 cd frontend
@@ -80,8 +80,7 @@ npm ci && npm run dev         # UI on :5173
 ```
 
 `JWT_SECRET_KEY` has no default and the server refuses to start without one —
-that is deliberate, see below. Redis is optional: leave `REDIS_ADDR` empty and
-the app logs a warning and runs without caching. Telegram, Gemini, Google
+that is deliberate, see below. Telegram, Gemini, Google
 Calendar and email each switch themselves off when their variables are unset,
 so a bare `.env` with a database URL and a JWT secret is enough to get the
 site running.

@@ -12,7 +12,7 @@ import { API_URL } from "@/lib/api"
 interface City { id: number; name: string; }
 interface Skill { id: string; type: string; title: string; description: string; price: number; is_active?: boolean; }
 interface User { id: string; telegram_id?: number; username: string; phone_number: string; email?: string; balance_minutes: number; frozen_minutes: number; email_verified?: boolean; rating: number; bio: string; avatar_url: string; city_id?: number; birth_date?: string; bonus_claimed?: boolean;}
-interface Deal { deal_id: string; skill_title: string; initiator_name?: string; initiator_phone?: string; master_name?: string; master_phone?: string; master_id: string; status: string; meeting_url?: string; scheduled_at?: string; }
+interface Deal { deal_id: string; skill_title: string; price: number; initiated_by_me: boolean; student_name?: string; student_phone?: string; master_name?: string; master_phone?: string; master_id: string; status: string; meeting_url?: string; scheduled_at?: string; }
 interface Review { id: string; reviewer_name: string; score: number; comment: string; created_at: string; }
 interface Achievement { id: string; name: string; description: string; icon: string; is_unlocked: boolean; current_progress: number; target_progress: number; is_claimed: boolean; bonus_minutes: number; }
 
@@ -174,7 +174,7 @@ export default function Profile() {
             body: JSON.stringify(payload)
         });
         if (res.ok) { toast.success("Статус оновлено!"); loadData(); setAcceptingDealId(null); }
-        else { toast.error("Помилка сервера"); }
+        else { const data = await res.json().catch(() => ({})); toast.error(data.error || "Помилка сервера"); }
     };
 
     const handleCompleteDeal = async (dealId: string, targetId: string) => {
@@ -187,8 +187,53 @@ export default function Profile() {
             loadData();
             setReviewDealId(dealId);
             setReviewTargetId(targetId);
-        } else { toast.error("Помилка сервера"); }
+        } else { const data = await res.json().catch(() => ({})); toast.error(data.error || "Помилка сервера"); }
     };
+
+    const isOpenDeal = (deal: Deal) => deal.status === 'pending' || deal.status === 'negotiating'
+
+    const renderOpenDeal = (deal: Deal, iPay: boolean) => {
+        if (deal.initiated_by_me) return (
+            <Button variant="outline"
+                    className="h-10 px-4 rounded-xl text-sm font-medium inline-flex items-center justify-center border-red-200 dark:border-red-900/30 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20"
+                    onClick={() => confirmAction(iPay ? "Скасувати? Хвилини повернуться." : "Скасувати заявку?", () => handleDealAction(deal.deal_id, 'cancelled'))}>Скасувати</Button>
+        )
+        return (
+                <div className="flex flex-col gap-2 w-full md:w-[280px]">
+                    {iPay && <p className="text-xs text-slate-500 dark:text-slate-400">Якщо приймете, з вашого балансу буде заморожено {deal.price} хв.</p>}
+                    {acceptingDealId === deal.deal_id ? (
+                        <div
+                            className="bg-slate-50 dark:bg-slate-800 p-4 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm animate-in fade-in zoom-in w-full">
+                            <Label
+                                className="text-indigo-800 dark:text-indigo-300 font-bold mb-2 block">Запропонуйте
+                                дату і час:</Label>
+                            <Input type="datetime-local"
+                                   className="mb-4 bg-white dark:bg-slate-900 dark:border-slate-700 dark:text-white w-full shadow-sm"
+                                   value={scheduledTime}
+                                   onChange={e => setScheduledTime(e.target.value)}/>
+                            <div className="flex flex-col gap-2 w-full">
+                                <Button
+                                    onClick={() => handleDealAction(deal.deal_id, 'accepted', scheduledTime)}
+                                    className="h-10 px-4 rounded-xl text-sm font-medium inline-flex items-center justify-center w-full bg-indigo-600 hover:bg-indigo-700 text-white"
+                                    disabled={!scheduledTime}>Схвалити та створити
+                                    Meet</Button>
+                                <Button variant="outline"
+                                        onClick={() => setAcceptingDealId(null)}
+                                        className="h-10 px-4 rounded-xl text-sm font-medium inline-flex items-center justify-center w-full dark:border-slate-700 dark:text-slate-300">Скасувати</Button>
+                            </div>
+                        </div>
+                    ) : (
+                        <div className="flex gap-2 w-full">
+                            <Button onClick={() => setAcceptingDealId(deal.deal_id)}
+                                    className="h-10 px-4 rounded-xl text-sm font-medium inline-flex items-center justify-center flex-1 bg-indigo-600 hover:bg-indigo-700 text-white">Прийняти</Button>
+                            <Button
+                                onClick={() => handleDealAction(deal.deal_id, 'rejected')}
+                                variant="outline" className="h-10 px-4 rounded-xl text-sm font-medium inline-flex items-center justify-center flex-1 border-red-200 dark:border-red-900/30 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20">Відхилити</Button>
+                        </div>
+                    )}
+                </div>
+        )
+    }
 
     const handleCreateSkill = async (e: React.FormEvent) => {
         e.preventDefault()
@@ -479,7 +524,7 @@ export default function Profile() {
                         {
                             id: 'mentoring',
                             label: 'Менторство',
-                            count: incomingDeals.filter(d => d.status === 'pending' || d.status === 'cancel_requested').length
+                            count: incomingDeals.filter(d => (isOpenDeal(d) && !d.initiated_by_me) || d.status === 'cancel_requested').length
                         },
                         {id: 'skills', label: 'Навички', count: skills.length},
                         {id: 'achievements', label: 'Досягнення', count: achievements.filter(a => a.is_unlocked && !a.is_claimed).length},
@@ -499,7 +544,7 @@ export default function Profile() {
                     {activeTab === 'learning' && (
                         <div className="grid grid-cols-1 gap-4">
                             <div className="flex justify-between items-center mb-2 px-1">
-                                <h3 className="text-xl font-semibold text-slate-800 dark:text-slate-200">Уроки, які я замовив</h3>
+                                <h3 className="text-xl font-semibold text-slate-800 dark:text-slate-200">Уроки, на яких я навчаюся</h3>
                             </div>
                             {outgoingDeals.filter(d => d.status !== 'completed' && d.status !== 'cancelled' && d.status !== 'rejected').length === 0 ? (
                                 <p className="text-slate-400 italic p-12 text-center bg-white dark:bg-slate-900 rounded-3xl border border-dashed border-slate-300 dark:border-slate-700">Ви
@@ -523,6 +568,10 @@ export default function Profile() {
                                                     <p className="text-slate-500 text-sm mt-1">Викладач: <span
                                                         className="font-bold text-slate-700 dark:text-slate-300">{deal.master_name}</span>
                                                     </p>
+                                                    {deal.status === 'accepted' &&
+                                                        <p className="text-slate-500 dark:text-slate-400 text-xs mt-1">Після уроку натисніть «Завершити». Через 48 годин урок завершиться сам, і хвилини отримає ментор.</p>}
+                                                    {deal.status === 'cancel_requested' &&
+                                                        <p className="text-slate-500 dark:text-slate-400 text-xs mt-1">Чекаємо на відповідь ментора. Через 48 годин урок скасується сам, і хвилини повернуться.</p>}
                                                 </div>
                                             </div>
                                             <div className="flex flex-wrap gap-3 w-full md:w-auto justify-end">
@@ -530,9 +579,7 @@ export default function Profile() {
                                                     <a href={deal.meeting_url} target="_blank" rel="noreferrer"
                                                        className="h-10 px-4 rounded-xl text-sm font-medium inline-flex items-center justify-center border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800">
                                                         Google Meet</a>}
-                                                {deal.status === 'pending' && <Button variant="outline"
-                                                                                      className="h-10 px-4 rounded-xl text-sm font-medium inline-flex items-center justify-center border-red-200 dark:border-red-900/30 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20"
-                                                                                      onClick={() => confirmAction("Скасувати? Хвилини повернуться.", () => handleDealAction(deal.deal_id, 'cancelled'))}>Скасувати</Button>}
+                                                {isOpenDeal(deal) && renderOpenDeal(deal, true)}
                                                 {deal.status === 'accepted' && <Button variant="outline"
                                                                                        className="h-10 px-4 rounded-xl text-sm font-medium inline-flex items-center justify-center border-red-200 dark:border-red-900/30 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20"
                                                                                        onClick={() => confirmAction("Виникли проблеми? Хвилини залишаться замороженими до рішення адміна.", () => handleDealAction(deal.deal_id, 'disputed'))}>
@@ -555,7 +602,7 @@ export default function Profile() {
 
                     {activeTab === 'mentoring' && (
                         <div className="grid grid-cols-1 gap-4">
-                            <h3 className="text-xl font-semibold px-1 mb-2 text-slate-800 dark:text-slate-200">Запити на мої уроки</h3>
+                            <h3 className="text-xl font-semibold px-1 mb-2 text-slate-800 dark:text-slate-200">Уроки, які я проводжу</h3>
                             {incomingDeals.filter(d => d.status !== 'completed' && d.status !== 'cancelled' && d.status !== 'rejected').length === 0 ? (
                                 <p className="text-slate-400 italic p-12 text-center bg-white dark:bg-slate-900 rounded-3xl border border-dashed border-slate-300 dark:border-slate-700">Немає
                                     активних запитів до вас.</p>
@@ -574,7 +621,7 @@ export default function Profile() {
                                                         className="text-xs font-black text-green-600 ">{DEAL_STATUS[deal.status] ?? deal.status}</span>
                                                     <h4 className="text-xl font-bold dark:text-white leading-tight mt-1">{deal.skill_title}</h4>
                                                     <p className="text-slate-500 text-sm mt-1">Учень: <span
-                                                        className="font-bold text-slate-700 dark:text-slate-300">{deal.initiator_name}</span>
+                                                        className="font-bold text-slate-700 dark:text-slate-300">{deal.student_name}</span>
                                                     </p>
                                                 </div>
                                             </div>
@@ -586,42 +633,12 @@ export default function Profile() {
                                                         <Button size="sm"
                                                                 className="bg-red-600 hover:bg-red-700 rounded-xl"
                                                                 onClick={() => handleDealAction(deal.deal_id, 'cancelled')}>Підтвердити</Button>
+                                                        <Button size="sm" variant="outline"
+                                                                className="rounded-xl"
+                                                                onClick={() => handleDealAction(deal.deal_id, 'accepted')}>Відхилити</Button>
                                                     </div>
                                                 )}
-                                                {deal.status === 'pending' && (
-                                                    <div className="flex flex-col gap-2 w-full md:w-[280px]">
-                                                        {acceptingDealId === deal.deal_id ? (
-                                                            <div
-                                                                className="bg-slate-50 dark:bg-slate-800 p-4 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm animate-in fade-in zoom-in w-full">
-                                                                <Label
-                                                                    className="text-indigo-800 dark:text-indigo-300 font-bold mb-2 block">Запропонуйте
-                                                                    дату і час:</Label>
-                                                                <Input type="datetime-local"
-                                                                       className="mb-4 bg-white dark:bg-slate-900 dark:border-slate-700 dark:text-white w-full shadow-sm"
-                                                                       value={scheduledTime}
-                                                                       onChange={e => setScheduledTime(e.target.value)}/>
-                                                                <div className="flex flex-col gap-2 w-full">
-                                                                    <Button
-                                                                        onClick={() => handleDealAction(deal.deal_id, 'accepted', scheduledTime)}
-                                                                        className="h-10 px-4 rounded-xl text-sm font-medium inline-flex items-center justify-center w-full bg-indigo-600 hover:bg-indigo-700 text-white"
-                                                                        disabled={!scheduledTime}>Схвалити та створити
-                                                                        Meet</Button>
-                                                                    <Button variant="outline"
-                                                                            onClick={() => setAcceptingDealId(null)}
-                                                                            className="h-10 px-4 rounded-xl text-sm font-medium inline-flex items-center justify-center w-full dark:border-slate-700 dark:text-slate-300">Скасувати</Button>
-                                                                </div>
-                                                            </div>
-                                                        ) : (
-                                                            <div className="flex gap-2 w-full">
-                                                                <Button onClick={() => setAcceptingDealId(deal.deal_id)}
-                                                                        className="h-10 px-4 rounded-xl text-sm font-medium inline-flex items-center justify-center flex-1 bg-indigo-600 hover:bg-indigo-700 text-white">Прийняти</Button>
-                                                                <Button
-                                                                    onClick={() => handleDealAction(deal.deal_id, 'rejected')}
-                                                                    variant="outline" className="h-10 px-4 rounded-xl text-sm font-medium inline-flex items-center justify-center flex-1 border-red-200 dark:border-red-900/30 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20">Відхилити</Button>
-                                                            </div>
-                                                        )}
-                                                    </div>
-                                                )}
+                                                {isOpenDeal(deal) && renderOpenDeal(deal, false)}
                                                 {deal.meeting_url && deal.status === 'accepted' &&
                                                     <a href={deal.meeting_url} target="_blank" rel="noreferrer"
                                                        className="h-10 px-4 rounded-xl text-sm font-medium inline-flex items-center justify-center border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800">

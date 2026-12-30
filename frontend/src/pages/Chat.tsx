@@ -14,6 +14,8 @@ interface Message {
     text: string; created_at: string; is_read?: boolean; reaction?: string;
     is_edited?: boolean; reply_to_id?: number; reply_to_text?: string;
 }
+const MAX_MESSAGE_LENGTH = 10000
+
 interface ChatContact { partner_id: string; partner_name: string; partner_avatar: string; last_message: string; last_message_at: string; unread_count?: number; is_pinned?: boolean; is_blocked?: boolean; }
 
 export default function Chat() {
@@ -37,7 +39,8 @@ export default function Chat() {
     const lastTypingTimeRef = useRef<number>(0)
     const textareaRef = useRef<HTMLTextAreaElement>(null)
 
-    const { ws, lastMessage } = useWebSocket()
+    const { send, lastMessage, reconnects } = useWebSocket()
+    const pendingTextRef = useRef("")
 
     const [editingMsgId, setEditingMsgId] = useState<number | null>(null)
     const [replyingTo, setReplyingTo] = useState<Message | null>(null)
@@ -105,16 +108,25 @@ export default function Chat() {
         } catch (error) { console.error(error) }
     }
 
-    const loadMessages = (partner_id: string) => {
-        fetch(`${API_URL}/users/${myId}/chats/${partner_id}`, { headers: { "Authorization": `Bearer ${token}` } })
-            .then(res => res.json())
-            .then(data => { if (Array.isArray(data)) setMessages(data) })
-    }
+    useEffect(() => {
+        setMessages([])
+        setEditingMsgId(null)
+        setReplyingTo(null)
+        setIsPartnerTyping(false)
+        pendingTextRef.current = ""
+    }, [partnerId])
 
     useEffect(() => {
         loadContacts()
-        if (partnerId) loadMessages(partnerId)
-    }, [partnerId, token, myId])
+        if (!partnerId) return
+
+        let stale = false
+        fetch(`${API_URL}/users/${myId}/chats/${partnerId}`, { headers: { "Authorization": `Bearer ${token}` } })
+            .then(res => res.json())
+            .then(data => { if (!stale && Array.isArray(data)) setMessages(data) })
+            .catch(e => console.error(e))
+        return () => { stale = true }
+    }, [partnerId, token, myId, reconnects])
 
     useEffect(() => {
         if (partnerId && token && myId) {
@@ -137,6 +149,9 @@ export default function Chat() {
 
         if (data.type === "error") {
             toast.error(data.text);
+            const pending = pendingTextRef.current;
+            pendingTextRef.current = "";
+            if (pending) setNewMessage(cur => cur || pending);
             return;
         }
 
@@ -165,14 +180,10 @@ export default function Chat() {
         }
 
         if (data.type === "new_message" || (!data.type && data.sender_id)) {
-            setMessages(prev => {
-                if (prev.find(m => m.id === data.id)) return prev;
-                return [...prev, data];
-            })
-            if (data.sender_id === partnerId) {
-                fetch(`${API_URL}/users/${myId}/chats/${partnerId}/read`, {
-                    method: "PUT", headers: { "Authorization": `Bearer ${token}` }
-                })
+            if (data.sender_id === myId) pendingTextRef.current = "";
+            const otherId = data.sender_id === myId ? data.receiver_id : data.sender_id;
+            if (otherId === partnerId) {
+                setMessages(prev => prev.some(m => m.id === data.id) ? prev : [...prev, data]);
             }
             loadContacts()
         }
@@ -185,10 +196,10 @@ export default function Chat() {
         e.target.style.height = 'auto'
         e.target.style.height = `${e.target.scrollHeight}px`
 
-        if (ws && partnerId) {
+        if (partnerId) {
             const now = Date.now()
             if (now - lastTypingTimeRef.current > 2000) {
-                ws.send(JSON.stringify({ action: "typing", receiver_id: partnerId }))
+                send({ action: "typing", receiver_id: partnerId })
                 lastTypingTimeRef.current = now
             }
         }
@@ -204,23 +215,22 @@ export default function Chat() {
     const sendMessage = (e: React.FormEvent) => {
         e.preventDefault()
         if (!newMessage.trim() || !partnerId) return
-        if (!ws) { toast.error("Немає з'єднання з чатом, оновіть сторінку"); return }
 
-        if (editingMsgId) {
-            ws.send(JSON.stringify({ action: "edit", id: editingMsgId, receiver_id: partnerId, text: newMessage }));
-            setEditingMsgId(null);
-            setNewMessage("");
-            if (textareaRef.current) textareaRef.current.style.height = 'auto';
-            return;
-        }
-
-        const payload: any = { action: "send", receiver_id: partnerId, text: newMessage }
-        if (replyingTo) {
+        const payload: any = editingMsgId
+            ? { action: "edit", id: editingMsgId, receiver_id: partnerId, text: newMessage }
+            : { action: "send", receiver_id: partnerId, text: newMessage }
+        if (!editingMsgId && replyingTo) {
             payload.reply_to_id = replyingTo.id;
             payload.reply_to_text = replyingTo.text;
         }
 
-        ws.send(JSON.stringify(payload))
+        if (!send(payload)) {
+            toast.error("Немає з'єднання з чатом. Підключаємось, спробуйте за кілька секунд.");
+            return;
+        }
+
+        if (!editingMsgId) pendingTextRef.current = newMessage;
+        setEditingMsgId(null)
         setNewMessage("")
         setReplyingTo(null)
         if (textareaRef.current) textareaRef.current.style.height = 'auto';
@@ -232,9 +242,11 @@ export default function Chat() {
     }
 
     const handleReactionClick = (emoji: string) => {
-        if (contextMenu?.msg.id && ws && partnerId) {
+        if (contextMenu?.msg.id && partnerId) {
             const newReaction = contextMenu.msg.reaction === emoji ? "" : emoji;
-            ws.send(JSON.stringify({ action: "reaction", id: contextMenu.msg.id, receiver_id: partnerId, reaction: newReaction }));
+            if (!send({ action: "reaction", id: contextMenu.msg.id, receiver_id: partnerId, reaction: newReaction })) {
+                toast.error("Немає з'єднання з чатом. Підключаємось, спробуйте за кілька секунд.");
+            }
             setContextMenu(null);
         }
     }
@@ -308,7 +320,7 @@ export default function Chat() {
                         </div>
                         <p className="text-slate-600 dark:text-slate-300 mb-8 text-lg leading-relaxed">
                             {confirmModal.type === 'delete'
-                                ? "Ви дійсно хочете назавжди видалити історію цього чату?"
+                                ? "Видалити цей чат у вас? У співрозмовника історія залишиться."
                                 : `Ви дійсно хочете заблокувати користувача ${confirmModal.partnerName}? Він більше не зможе вам писати.`}
                         </p>
                         <div className="flex gap-3">
@@ -666,6 +678,7 @@ export default function Chat() {
                                             onChange={handleInput}
                                             onKeyDown={handleKeyDown}
                                             rows={1}
+                                            maxLength={MAX_MESSAGE_LENGTH}
                                             className="flex-1 resize-none min-h-[44px] max-h-[120px] rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 custom-scrollbar dark:text-white"
                                         />
                                         <Button type="submit"

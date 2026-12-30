@@ -7,11 +7,12 @@ SELECT u.id,
        u.frozen_minutes - COALESCE(d.frozen_by_deals, 0) AS diff
 FROM users u
 LEFT JOIN (
-    SELECT initiator_id, SUM(price) AS frozen_by_deals
+    SELECT student_id, SUM(price) AS frozen_by_deals
     FROM deals
-    WHERE status IN ('pending', 'negotiating', 'accepted', 'cancel_requested', 'disputed')
-    GROUP BY initiator_id
-) d ON d.initiator_id = u.id
+    WHERE status IN ('accepted', 'cancel_requested', 'disputed')
+       OR (status IN ('pending', 'negotiating') AND student_id = initiator_id)
+    GROUP BY student_id
+) d ON d.student_id = u.id
 WHERE u.frozen_minutes <> COALESCE(d.frozen_by_deals, 0)
 ORDER BY ABS(u.frozen_minutes - COALESCE(d.frozen_by_deals, 0)) DESC;
 
@@ -54,7 +55,7 @@ FROM user_achievements
 GROUP BY user_id, achievement_id
 HAVING count(*) > 1;
 
-\echo '== 9. Дубликаты почты (уникального индекса на users.email немає) =='
+\echo '== 9. Дубликаты почты (уникального индекса на users.email нет) =='
 SELECT lower(email) AS email, count(*) AS accounts,
        string_agg(id::text || ' (' || coalesce(username, '?') || ', ' || created_at::date || ')', ' | ' ORDER BY created_at) AS rows
 FROM users

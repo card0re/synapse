@@ -9,6 +9,8 @@ import (
 	"github.com/golang-jwt/jwt/v5"
 )
 
+const TokenTTL = 72 * time.Hour
+
 func GenerateToken(userID string, verifiedEmail string) (string, error) {
 	secret := os.Getenv("JWT_SECRET_KEY")
 	if secret == "" {
@@ -18,7 +20,7 @@ func GenerateToken(userID string, verifiedEmail string) (string, error) {
 	claims := jwt.MapClaims{
 		"user_id": userID,
 		"role":    EffectiveRole(verifiedEmail),
-		"exp":     time.Now().Add(time.Hour * 72).Unix(),
+		"exp":     time.Now().Add(TokenTTL).Unix(),
 	}
 	if IsAdminEmail(verifiedEmail) {
 		claims["email"] = strings.TrimSpace(verifiedEmail)

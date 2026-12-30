@@ -1,6 +1,7 @@
 package http
 
 import (
+	"context"
 	"fmt"
 	"log"
 	"net/http"
@@ -58,8 +59,8 @@ func (h *Handler) RequireAdmin() gin.HandlerFunc {
 }
 
 type counter struct {
-	count    int
-	lastSeen time.Time
+	count   int
+	started time.Time
 }
 
 type limiter struct {
@@ -83,18 +84,17 @@ func (l *limiter) allow(key string) bool {
 	now := time.Now()
 	if len(l.seen) > 10000 {
 		for k, c := range l.seen {
-			if now.Sub(c.lastSeen) > l.window {
+			if now.Sub(c.started) > l.window {
 				delete(l.seen, k)
 			}
 		}
 	}
 
 	c, ok := l.seen[key]
-	if !ok || now.Sub(c.lastSeen) > l.window {
-		l.seen[key] = &counter{count: 1, lastSeen: now}
+	if !ok || now.Sub(c.started) > l.window {
+		l.seen[key] = &counter{count: 1, started: now}
 		return true
 	}
-	c.lastSeen = now
 	c.count++
 	return c.count <= l.limit
 }
@@ -107,7 +107,7 @@ func (l *limiter) reset(key string) {
 
 var loginAttempts = newLimiter(10, 15*time.Minute)
 
-var perUserLimit = newLimiter(120, time.Minute)
+var perUserLimit = newLimiter(300, time.Minute)
 
 func RateLimitPerUser() gin.HandlerFunc {
 	return func(c *gin.Context) {
@@ -119,19 +119,36 @@ func RateLimitPerUser() gin.HandlerFunc {
 	}
 }
 
+func (h *Handler) sessionStatus(ctx context.Context, userID string, issuedAt time.Time) (int, string) {
+	user, err := h.userUC.GetUserByID(ctx, userID)
+	if err != nil || user == nil {
+		return http.StatusUnauthorized, "Недійсний токен"
+	}
+	if user.IsBanned {
+		return http.StatusForbidden, "Акаунт заблоковано адміністрацією"
+	}
+	if revoked, err := h.userUC.SessionRevoked(ctx, userID, issuedAt); err != nil || revoked {
+		return http.StatusUnauthorized, "Недійсний токен"
+	}
+	return http.StatusOK, ""
+}
+
 func (h *Handler) RejectBanned() gin.HandlerFunc {
 	return func(c *gin.Context) {
-		user, err := h.userUC.GetUserByID(c.Request.Context(), currentUserID(c))
-		if err != nil || user == nil {
-			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "Недійсний токен"})
-			return
-		}
-		if user.IsBanned {
-			c.AbortWithStatusJSON(http.StatusForbidden, gin.H{"error": "Акаунт заблоковано адміністрацією"})
+		if code, text := h.sessionStatus(c.Request.Context(), currentUserID(c), c.GetTime("issuedAt")); code != http.StatusOK {
+			c.AbortWithStatusJSON(code, gin.H{"error": text})
 			return
 		}
 		c.Next()
 	}
+}
+
+func issuedAt(claims jwt.MapClaims) time.Time {
+	exp, err := claims.GetExpirationTime()
+	if err != nil || exp == nil {
+		return time.Time{}
+	}
+	return exp.Add(-auth.TokenTTL)
 }
 
 func AuthMiddleware() gin.HandlerFunc {
@@ -170,6 +187,7 @@ func AuthMiddleware() gin.HandlerFunc {
 			c.Set("userId", claims["user_id"])
 			c.Set("userRole", claims["role"])
 			c.Set("userEmail", claims["email"])
+			c.Set("issuedAt", issuedAt(claims))
 		}
 
 		c.Next()
@@ -203,12 +221,12 @@ func UserOwnershipMiddleware(param string) gin.HandlerFunc {
 	}
 }
 
-var ipAttempts = newLimiter(5, 30*time.Second)
+var ipAttempts = newLimiter(60, time.Minute)
 
 func RateLimitAuth() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		if !ipAttempts.allow(c.ClientIP()) {
-			c.AbortWithStatusJSON(http.StatusTooManyRequests, gin.H{"error": "Занадто багато спроб. Зачекайте 30 секунд."})
+			c.AbortWithStatusJSON(http.StatusTooManyRequests, gin.H{"error": "Занадто багато спроб. Зачекайте хвилину."})
 			return
 		}
 		c.Next()

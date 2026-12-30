@@ -82,6 +82,8 @@ type Deal struct {
 	SkillID     string     `db:"skill_id" json:"skill_id"`
 	InitiatorID string     `db:"initiator_id" json:"initiator_id"`
 	ReceiverID  string     `db:"receiver_id" json:"receiver_id"`
+	StudentID   string     `db:"student_id" json:"student_id"`
+	TeacherID   string     `db:"teacher_id" json:"teacher_id"`
 	Status      string     `db:"status" json:"status"`
 	CreatedAt   string     `db:"created_at" json:"created_at"`
 	ScheduledAt *time.Time `db:"scheduled_at" json:"scheduled_at"`
@@ -98,24 +100,28 @@ type Transaction struct {
 }
 
 type IncomingDeal struct {
-	DealID         string     `db:"deal_id" json:"deal_id"`
-	SkillTitle     string     `db:"skill_title" json:"skill_title"`
-	InitiatorName  *string    `db:"initiator_name" json:"initiator_name"`
-	InitiatorPhone *string    `db:"initiator_phone" json:"initiator_phone"`
-	Status         string     `db:"status" json:"status"`
-	ScheduledAt    *time.Time `db:"scheduled_at" json:"scheduled_at"`
-	MeetingURL     *string    `db:"meeting_url" json:"meeting_url"`
+	DealID        string     `db:"deal_id" json:"deal_id"`
+	SkillTitle    string     `db:"skill_title" json:"skill_title"`
+	Price         int        `db:"price" json:"price"`
+	InitiatedByMe bool       `db:"initiated_by_me" json:"initiated_by_me"`
+	StudentName   *string    `db:"student_name" json:"student_name"`
+	StudentPhone  *string    `db:"student_phone" json:"student_phone"`
+	Status        string     `db:"status" json:"status"`
+	ScheduledAt   *time.Time `db:"scheduled_at" json:"scheduled_at"`
+	MeetingURL    *string    `db:"meeting_url" json:"meeting_url"`
 }
 
 type OutgoingDeal struct {
-	DealID      string     `db:"deal_id" json:"deal_id"`
-	SkillTitle  string     `db:"skill_title" json:"skill_title"`
-	MasterName  *string    `db:"master_name" json:"master_name"`
-	MasterPhone *string    `db:"master_phone" json:"master_phone"`
-	MasterID    string     `db:"master_id" json:"master_id"`
-	Status      string     `db:"status" json:"status"`
-	ScheduledAt *time.Time `db:"scheduled_at" json:"scheduled_at"`
-	MeetingURL  *string    `db:"meeting_url" json:"meeting_url"`
+	DealID        string     `db:"deal_id" json:"deal_id"`
+	SkillTitle    string     `db:"skill_title" json:"skill_title"`
+	Price         int        `db:"price" json:"price"`
+	InitiatedByMe bool       `db:"initiated_by_me" json:"initiated_by_me"`
+	MasterName    *string    `db:"master_name" json:"master_name"`
+	MasterPhone   *string    `db:"master_phone" json:"master_phone"`
+	MasterID      string     `db:"master_id" json:"master_id"`
+	Status        string     `db:"status" json:"status"`
+	ScheduledAt   *time.Time `db:"scheduled_at" json:"scheduled_at"`
+	MeetingURL    *string    `db:"meeting_url" json:"meeting_url"`
 }
 
 type User struct {
@@ -217,6 +223,8 @@ type Message struct {
 	ReceiverID  string    `db:"receiver_id" json:"receiver_id"`
 	Text        string    `db:"text" json:"text"`
 	IsRead      bool      `db:"is_read" json:"is_read"`
+	IsEdited    bool      `db:"is_edited" json:"is_edited"`
+	Reaction    string    `db:"reaction" json:"reaction"`
 	CreatedAt   time.Time `db:"created_at" json:"created_at"`
 	ReplyToID   *int64    `db:"reply_to_id" json:"reply_to_id"`
 	ReplyToText *string   `db:"reply_to_text" json:"reply_to_text"`

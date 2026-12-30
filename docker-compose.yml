@@ -21,12 +21,5 @@ services:
       - postgres
     restart: unless-stopped
 
-  redis:
-    image: redis:alpine
-    container_name: skillswap_redis
-    ports:
-      - "127.0.0.1:6379:6379"
-    restart: unless-stopped
-
 volumes:
   pgdata:

@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"github.com/card0re/synapse/internal/domain"
 	"github.com/google/uuid"
-	"github.com/redis/go-redis/v9"
 	"golang.org/x/oauth2"
 	"golang.org/x/oauth2/google"
 	"google.golang.org/api/calendar/v3"
@@ -20,12 +19,11 @@ import (
 )
 
 type UserRepo struct {
-	db  *sqlx.DB
-	rdb *redis.Client
+	db *sqlx.DB
 }
 
-func NewUserRepository(db *sqlx.DB, rdb *redis.Client) *UserRepo {
-	return &UserRepo{db: db, rdb: rdb}
+func NewUserRepository(db *sqlx.DB) *UserRepo {
+	return &UserRepo{db: db}
 }
 
 func (r *UserRepo) Create(ctx context.Context, user *domain.User) error {
@@ -79,8 +77,6 @@ func (r *UserRepo) CreateSkill(ctx context.Context, skill *domain.Skill) error {
 		skill.UserID, skill.Type, skill.Title, skill.Description, skill.Price,
 	).Scan(&skill.ID, &skill.CreatedAt)
 
-	r.clearFeedCache(ctx)
-
 	return err
 }
 
@@ -93,17 +89,6 @@ func (r *UserRepo) GetUserSkills(ctx context.Context, userID string) ([]domain.S
 }
 
 func (r *UserRepo) GetAllFeed(ctx context.Context, searchQuery, filterType, cityID, minPrice, maxPrice, minRating string) ([]domain.FeedItem, error) {
-	cacheKey := fmt.Sprintf("feed_v2:search:%s:type:%s:city:%s:minP:%s:maxP:%s:minR:%s",
-		searchQuery, filterType, cityID, minPrice, maxPrice, minRating)
-
-	cachedData, err := r.rdb.Get(ctx, cacheKey).Result()
-	if err == nil {
-		var feed []domain.FeedItem
-		if json.Unmarshal([]byte(cachedData), &feed) == nil {
-			return feed, nil
-		}
-	}
-
 	var feed []domain.FeedItem
 	query := `
 		SELECT 
@@ -163,14 +148,10 @@ func (r *UserRepo) GetAllFeed(ctx context.Context, searchQuery, filterType, city
 
 	query += " ORDER BY s.created_at DESC"
 
-	err = r.db.SelectContext(ctx, &feed, query, args...)
+	err := r.db.SelectContext(ctx, &feed, query, args...)
 	if err != nil {
 		fmt.Printf("SQL Error GetAllFeed: %v\n", err)
 		return nil, err
-	}
-
-	if feedBytes, err := json.Marshal(feed); err == nil {
-		r.rdb.Set(ctx, cacheKey, feedBytes, 5*time.Minute)
 	}
 
 	return feed, nil
@@ -270,13 +251,25 @@ func (r *UserRepo) GetUserByEmail(ctx context.Context, email string) (*domain.Us
 	return &user, nil
 }
 
-func (r *UserRepo) AcceptDeal(ctx context.Context, dealID string) error {
-	_, err := r.db.ExecContext(ctx, "UPDATE deals SET status = 'accepted' WHERE id = $1 AND status = 'pending'", dealID)
-	return err
-}
-
 func canSpendMinutes(hasTelegram, emailVerified bool) bool {
 	return hasTelegram || emailVerified
+}
+
+func freezeMinutes(ctx context.Context, tx *sqlx.Tx, userID string, price int) error {
+	var balance int
+	var hasTelegram, emailVerified bool
+	err := tx.QueryRowxContext(ctx, "SELECT balance_minutes, telegram_id IS NOT NULL, email_verified FROM users WHERE id = $1 FOR UPDATE", userID).Scan(&balance, &hasTelegram, &emailVerified)
+	if err != nil {
+		return err
+	}
+	if !canSpendMinutes(hasTelegram, emailVerified) {
+		return domain.RuleError("підтвердіть пошту або прив'яжіть Telegram, щоб витрачати хвилини")
+	}
+	if balance < price {
+		return domain.RuleError("недостатньо хвилин на балансі")
+	}
+	_, err = tx.ExecContext(ctx, "UPDATE users SET balance_minutes = balance_minutes - $1, frozen_minutes = frozen_minutes + $1 WHERE id = $2", price, userID)
+	return err
 }
 
 func (r *UserRepo) CreateDeal(ctx context.Context, skillID string, initiatorID string) error {
@@ -286,42 +279,32 @@ func (r *UserRepo) CreateDeal(ctx context.Context, skillID string, initiatorID s
 	}
 	defer tx.Rollback()
 
-	var receiverID string
+	var ownerID, skillType string
 	var price int
-	err = tx.QueryRowxContext(ctx, "SELECT user_id, price FROM skills WHERE id = $1", skillID).Scan(&receiverID, &price)
+	err = tx.QueryRowxContext(ctx, "SELECT user_id, type, price FROM skills WHERE id = $1", skillID).Scan(&ownerID, &skillType, &price)
 	if err != nil {
-		return errors.New("навичку не знайдено")
+		return domain.RuleError("навичку не знайдено")
 	}
 
-	if initiatorID == receiverID {
-		return errors.New("ви не можете відгукнутися на власну навичку")
+	if initiatorID == ownerID {
+		return domain.RuleError("ви не можете відгукнутися на власну навичку")
 	}
 
 	var existingDeals int
 	tx.GetContext(ctx, &existingDeals, "SELECT count(*) FROM deals WHERE initiator_id = $1 AND skill_id = $2 AND status = 'pending'", initiatorID, skillID)
 	if existingDeals > 0 {
-		return errors.New("ви вже відправили заявку на цю навичку")
+		return domain.RuleError("ви вже відправили заявку на цю навичку")
 	}
 
-	var balance int
-	var hasTelegram, emailVerified bool
-	err = tx.QueryRowxContext(ctx, "SELECT balance_minutes, telegram_id IS NOT NULL, email_verified FROM users WHERE id = $1 FOR UPDATE", initiatorID).Scan(&balance, &hasTelegram, &emailVerified)
-	if err != nil {
-		return err
-	}
-	if !canSpendMinutes(hasTelegram, emailVerified) {
-		return errors.New("підтвердіть пошту або прив'яжіть Telegram, щоб витрачати хвилини")
-	}
-	if balance < price {
-		return errors.New("недостатньо хвилин на балансі")
-	}
-
-	_, err = tx.ExecContext(ctx, "UPDATE users SET balance_minutes = balance_minutes - $1, frozen_minutes = frozen_minutes + $1 WHERE id = $2", price, initiatorID)
-	if err != nil {
+	studentID, teacherID := initiatorID, ownerID
+	if skillType == "learn" {
+		studentID, teacherID = ownerID, initiatorID
+	} else if err := freezeMinutes(ctx, tx, studentID, price); err != nil {
 		return err
 	}
 
-	_, err = tx.ExecContext(ctx, "INSERT INTO deals (skill_id, initiator_id, receiver_id, status, price) VALUES ($1, $2, $3, 'pending', $4)", skillID, initiatorID, receiverID, price)
+	_, err = tx.ExecContext(ctx, `INSERT INTO deals (skill_id, initiator_id, receiver_id, student_id, teacher_id, status, price)
+		VALUES ($1, $2, $3, $4, $5, 'pending', $6)`, skillID, initiatorID, ownerID, studentID, teacherID, price)
 	if err != nil {
 		return err
 	}
@@ -336,24 +319,24 @@ func (r *UserRepo) CompleteDeal(ctx context.Context, dealID string) error {
 	}
 	defer tx.Rollback()
 
-	var initiatorID, receiverID string
+	var studentID, teacherID string
 	var price int
-	err = tx.QueryRowxContext(ctx, "SELECT initiator_id, receiver_id, price FROM deals WHERE id = $1 AND status IN ('accepted', 'disputed') FOR UPDATE", dealID).Scan(&initiatorID, &receiverID, &price)
+	err = tx.QueryRowxContext(ctx, "SELECT student_id, teacher_id, price FROM deals WHERE id = $1 AND status IN ('accepted', 'disputed') FOR UPDATE", dealID).Scan(&studentID, &teacherID, &price)
 	if err != nil {
-		return errors.New("угода не знайдена або ще не прийнята")
+		return domain.RuleError("угода не знайдена або ще не прийнята")
 	}
 
-	_, err = tx.ExecContext(ctx, "UPDATE users SET frozen_minutes = frozen_minutes - $1, learned_minutes = learned_minutes + $1 WHERE id = $2", price, initiatorID)
-	if err != nil {
-		return err
-	}
-
-	_, err = tx.ExecContext(ctx, "UPDATE users SET balance_minutes = balance_minutes + $1, mentored_minutes = mentored_minutes + $1 WHERE id = $2", price, receiverID)
+	_, err = tx.ExecContext(ctx, "UPDATE users SET frozen_minutes = frozen_minutes - $1, learned_minutes = learned_minutes + $1 WHERE id = $2", price, studentID)
 	if err != nil {
 		return err
 	}
 
-	_, err = tx.ExecContext(ctx, "UPDATE deals SET status = 'completed' WHERE id = $1", dealID)
+	_, err = tx.ExecContext(ctx, "UPDATE users SET balance_minutes = balance_minutes + $1, mentored_minutes = mentored_minutes + $1 WHERE id = $2", price, teacherID)
+	if err != nil {
+		return err
+	}
+
+	_, err = tx.ExecContext(ctx, "UPDATE deals SET status = 'completed', auto_close_at = NULL, updated_at = NOW() WHERE id = $1", dealID)
 	if err != nil {
 		return err
 	}
@@ -461,59 +444,59 @@ func (r *UserRepo) AdminCreateUser(ctx context.Context, user domain.User) (strin
 func (r *UserRepo) ToggleSkill(ctx context.Context, skillID string) error {
 	_, err := r.db.ExecContext(ctx, "UPDATE skills SET is_active = NOT is_active WHERE id = $1", skillID)
 
-	r.clearFeedCache(ctx)
-
 	return err
 }
 
 func (r *UserRepo) DeleteSkill(ctx context.Context, skillID string) error {
 	_, err := r.db.ExecContext(ctx, "DELETE FROM skills WHERE id = $1", skillID)
 
-	r.clearFeedCache(ctx)
-
 	return err
 }
 
-func (r *UserRepo) GetIncomingDeals(ctx context.Context, receiverID string) ([]domain.IncomingDeal, error) {
+func (r *UserRepo) GetIncomingDeals(ctx context.Context, teacherID string) ([]domain.IncomingDeal, error) {
 	var deals []domain.IncomingDeal
 	query := `
-		SELECT 
-			d.id as deal_id, s.title as skill_title,
-			u.username as initiator_name,
-			CASE WHEN d.status IN ('accepted', 'completed') THEN u.phone_number END as initiator_phone,
+		SELECT
+			d.id as deal_id, COALESCE(s.title, 'Оголошення видалено') as skill_title, d.price,
+			d.initiator_id = $1 as initiated_by_me,
+			u.username as student_name,
+			CASE WHEN d.status IN ('accepted', 'completed') THEN u.phone_number END as student_phone,
 			d.status, d.scheduled_at, d.meeting_url
 		FROM deals d
-		JOIN skills s ON d.skill_id = s.id
-		JOIN users u ON d.initiator_id = u.id
-		WHERE d.receiver_id = $1 AND d.status IN ('pending', 'negotiating', 'accepted', 'cancel_requested', 'disputed')
+		LEFT JOIN skills s ON d.skill_id = s.id
+		JOIN users u ON d.student_id = u.id
+		WHERE d.teacher_id = $1 AND d.status IN ('pending', 'negotiating', 'accepted', 'cancel_requested', 'disputed')
 		ORDER BY d.created_at DESC
 	`
-	err := r.db.SelectContext(ctx, &deals, query, receiverID)
+	err := r.db.SelectContext(ctx, &deals, query, teacherID)
 	return deals, err
 }
 
-func (r *UserRepo) GetOutgoingDeals(ctx context.Context, initiatorID string) ([]domain.OutgoingDeal, error) {
+func (r *UserRepo) GetOutgoingDeals(ctx context.Context, studentID string) ([]domain.OutgoingDeal, error) {
 	var deals []domain.OutgoingDeal
 	query := `
-		SELECT 
-			d.id as deal_id, s.title as skill_title,
+		SELECT
+			d.id as deal_id, COALESCE(s.title, 'Оголошення видалено') as skill_title, d.price,
+			d.initiator_id = $1 as initiated_by_me,
 			u.username as master_name,
 			CASE WHEN d.status IN ('accepted', 'completed') THEN u.phone_number END as master_phone,
 			u.id as master_id,
 			d.status, d.scheduled_at, d.meeting_url
 		FROM deals d
-		JOIN skills s ON d.skill_id = s.id
-		JOIN users u ON d.receiver_id = u.id
-		WHERE d.initiator_id = $1
+		LEFT JOIN skills s ON d.skill_id = s.id
+		JOIN users u ON d.teacher_id = u.id
+		WHERE d.student_id = $1
 		ORDER BY d.created_at DESC
 	`
-	err := r.db.SelectContext(ctx, &deals, query, initiatorID)
+	err := r.db.SelectContext(ctx, &deals, query, studentID)
 	return deals, err
 }
 
 func isTerminalDealStatus(s string) bool {
 	return s == "completed" || s == "rejected" || s == "cancelled"
 }
+
+const confirmWindow = 48 * time.Hour
 
 func (r *UserRepo) UpdateDealStatus(ctx context.Context, dealID string, status string, scheduledAt *time.Time) error {
 	tx, err := r.db.BeginTxx(ctx, nil)
@@ -522,50 +505,37 @@ func (r *UserRepo) UpdateDealStatus(ctx context.Context, dealID string, status s
 	}
 	defer tx.Rollback()
 
-	var initiatorID, receiverID, currentStatus string
+	var initiatorID, receiverID, studentID, current string
 	var price int
-	err = tx.QueryRowxContext(ctx, "SELECT initiator_id, receiver_id, status, price FROM deals WHERE id = $1 FOR UPDATE", dealID).Scan(&initiatorID, &receiverID, &currentStatus, &price)
+	var lessonAt *time.Time
+	err = tx.QueryRowxContext(ctx, "SELECT initiator_id, receiver_id, student_id, status, price, scheduled_at FROM deals WHERE id = $1 FOR UPDATE", dealID).
+		Scan(&initiatorID, &receiverID, &studentID, &current, &price, &lessonAt)
 	if err != nil {
 		return err
 	}
 
-	if isTerminalDealStatus(currentStatus) {
-		return errors.New("угоду вже закрито")
+	if isTerminalDealStatus(current) {
+		return domain.RuleError("угоду вже закрито")
 	}
 
-	if status == "rejected" || status == "cancelled" {
-		if currentStatus == "pending" || currentStatus == "negotiating" || currentStatus == "accepted" || currentStatus == "disputed" || currentStatus == "cancel_requested" {
-			_, err = tx.ExecContext(ctx, "UPDATE users SET balance_minutes = balance_minutes + $1, frozen_minutes = frozen_minutes - $1 WHERE id = $2", price, initiatorID)
+	open := current == "pending" || current == "negotiating"
+	frozen := !open || studentID == initiatorID
+	impossible := domain.RuleError("цю дію зараз виконати не можна")
+
+	switch status {
+	case "rejected", "cancelled":
+		if frozen {
+			_, err = tx.ExecContext(ctx, "UPDATE users SET balance_minutes = balance_minutes + $1, frozen_minutes = frozen_minutes - $1 WHERE id = $2", price, studentID)
 			if err != nil {
 				return err
 			}
 		}
-		_, err = tx.ExecContext(ctx, "UPDATE deals SET status = $1, updated_at = NOW() WHERE id = $2", status, dealID)
-		if err != nil {
-			return err
+		_, err = tx.ExecContext(ctx, "UPDATE deals SET status = $1, auto_close_at = NULL, updated_at = NOW() WHERE id = $2", status, dealID)
+
+	case "negotiating":
+		if !open {
+			return impossible
 		}
-
-	} else if status == "completed" {
-		if currentStatus == "accepted" || currentStatus == "disputed" {
-			_, err = tx.ExecContext(ctx, "UPDATE users SET frozen_minutes = frozen_minutes - $1 WHERE id = $2", price, initiatorID)
-			if err != nil {
-				return err
-			}
-
-			_, err = tx.ExecContext(ctx, "UPDATE users SET balance_minutes = balance_minutes + $1 WHERE id = $2", price, receiverID)
-			if err != nil {
-				return err
-			}
-
-			_, err = tx.ExecContext(ctx, "UPDATE deals SET status = $1, updated_at = NOW() WHERE id = $2", status, dealID)
-			if err != nil {
-				return err
-			}
-		} else {
-			return errors.New("не можна завершити непідтверджену угоду")
-		}
-
-	} else if status == "negotiating" {
 		var overlapCount int
 		err = tx.GetContext(ctx, &overlapCount, `
 			SELECT count(*) FROM deals 
@@ -573,20 +543,31 @@ func (r *UserRepo) UpdateDealStatus(ctx context.Context, dealID string, status s
 			AND scheduled_at >= $2::timestamp - interval '1 hour' 
 			AND scheduled_at <= $2::timestamp + interval '1 hour'`, receiverID, scheduledAt)
 		if overlapCount > 0 {
-			return errors.New("у вас вже є підтверджений урок на цей (або близький) час")
+			return domain.RuleError("у вас вже є підтверджений урок на цей (або близький) час")
 		}
-
 		_, err = tx.ExecContext(ctx, "UPDATE deals SET status = 'negotiating', scheduled_at = $1, updated_at = NOW() WHERE id = $2", scheduledAt, dealID)
-		if err != nil {
-			return err
+
+	case "accepted":
+		if current == "cancel_requested" {
+			closeAt := time.Now()
+			if lessonAt != nil && lessonAt.Add(time.Hour).After(closeAt) {
+				closeAt = lessonAt.Add(time.Hour)
+			}
+			_, err = tx.ExecContext(ctx, "UPDATE deals SET status = 'accepted', auto_close_at = $1, updated_at = NOW() WHERE id = $2", closeAt.Add(confirmWindow), dealID)
+			break
+		}
+		if !open {
+			return impossible
+		}
+		if !frozen {
+			if err := freezeMinutes(ctx, tx, studentID, price); err != nil {
+				return err
+			}
 		}
 
-	} else if status == "accepted" {
-		var dealTime time.Time
+		dealTime := time.Now().UTC()
 		if scheduledAt != nil {
-			dealTime = *scheduledAt
-		} else {
-			dealTime = time.Now()
+			dealTime = scheduledAt.UTC()
 		}
 
 		meetLink, meetErr := generateMeetLink(ctx, dealID, &dealTime)
@@ -595,19 +576,36 @@ func (r *UserRepo) UpdateDealStatus(ctx context.Context, dealID string, status s
 			meetLink = fmt.Sprintf("https://meet.jit.si/Synapse-%s", dealID[:8])
 		}
 
-		_, err = tx.ExecContext(ctx, "UPDATE deals SET status = 'accepted', meeting_url = $1, scheduled_at = $2, updated_at = NOW() WHERE id = $3", meetLink, dealTime, dealID)
-		if err != nil {
-			return err
-		}
+		_, err = tx.ExecContext(ctx, "UPDATE deals SET status = 'accepted', meeting_url = $1, scheduled_at = $2, auto_close_at = $3, updated_at = NOW() WHERE id = $4",
+			meetLink, dealTime, dealTime.Add(time.Hour+confirmWindow), dealID)
 
-	} else {
-		_, err = tx.ExecContext(ctx, "UPDATE deals SET status = $1, updated_at = NOW() WHERE id = $2", status, dealID)
-		if err != nil {
-			return err
+	case "cancel_requested":
+		if current != "accepted" {
+			return impossible
 		}
+		_, err = tx.ExecContext(ctx, "UPDATE deals SET status = $1, auto_close_at = $2, updated_at = NOW() WHERE id = $3", status, time.Now().Add(confirmWindow), dealID)
+
+	case "disputed":
+		if open {
+			return impossible
+		}
+		_, err = tx.ExecContext(ctx, "UPDATE deals SET status = $1, auto_close_at = NULL, updated_at = NOW() WHERE id = $2", status, dealID)
+
+	default:
+		return impossible
+	}
+	if err != nil {
+		return err
 	}
 
 	return tx.Commit()
+}
+
+func (r *UserRepo) GetExpiredDeals(ctx context.Context) ([]domain.Deal, error) {
+	var deals []domain.Deal
+	err := r.db.SelectContext(ctx, &deals, `SELECT id, student_id, teacher_id, status FROM deals
+		WHERE status IN ('accepted', 'cancel_requested') AND auto_close_at < NOW()`)
+	return deals, err
 }
 
 func (r *UserRepo) SetEmailCode(ctx context.Context, email, code string) error {
@@ -638,9 +636,34 @@ func (r *UserRepo) LinkEmail(ctx context.Context, userID, email string) error {
 	return err
 }
 
-func (r *UserRepo) SetEmailVerified(ctx context.Context, userID string) error {
-	_, err := r.db.ExecContext(ctx, "UPDATE users SET email_verified = true WHERE id = $1", userID)
-	return err
+func (r *UserRepo) ClaimByVerifiedEmail(ctx context.Context, userID string, now time.Time) error {
+	tx, err := r.db.BeginTxx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+
+	res, err := tx.ExecContext(ctx, `UPDATE users SET email_verified = true, password_hash = NULL,
+		telegram_id = NULL, telegram_link_token = NULL, auth_code = NULL
+		WHERE id = $1 AND email_verified IS NOT TRUE`, userID)
+	if err != nil {
+		return err
+	}
+	if claimed, err := res.RowsAffected(); err != nil || claimed == 0 {
+		return err
+	}
+	_, err = tx.ExecContext(ctx, `INSERT INTO revoked_sessions (user_id, revoked_at) VALUES ($1, $2)
+		ON CONFLICT (user_id) DO UPDATE SET revoked_at = EXCLUDED.revoked_at`, userID, now.Truncate(time.Second))
+	if err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
+func (r *UserRepo) SessionRevoked(ctx context.Context, userID string, issuedAt time.Time) (bool, error) {
+	var revoked bool
+	err := r.db.GetContext(ctx, &revoked, "SELECT EXISTS (SELECT 1 FROM revoked_sessions WHERE user_id = $1 AND revoked_at > $2)", userID, issuedAt)
+	return revoked, err
 }
 
 func (r *UserRepo) ToggleBan(ctx context.Context, userID string) error {
@@ -673,8 +696,8 @@ func (r *UserRepo) GetAllDealsAdmin(ctx context.Context) ([]domain.AdminDeal, er
 			d.status, d.price
 		FROM deals d
 		LEFT JOIN skills s ON d.skill_id = s.id
-		LEFT JOIN users u_init ON d.initiator_id = u_init.id
-		LEFT JOIN users u_recv ON d.receiver_id = u_recv.id
+		LEFT JOIN users u_init ON d.student_id = u_init.id
+		LEFT JOIN users u_recv ON d.teacher_id = u_recv.id
 		ORDER BY d.created_at DESC
 	`
 	err := r.db.SelectContext(ctx, &deals, query)
@@ -711,16 +734,12 @@ func (r *UserRepo) GetAllSkillsAdmin(ctx context.Context) ([]domain.AdminSkill, 
 func (r *UserRepo) AdminDeleteSkill(ctx context.Context, skillID string) error {
 	_, err := r.db.ExecContext(ctx, "DELETE FROM skills WHERE id = $1", skillID)
 
-	r.clearFeedCache(ctx)
-
 	return err
 }
 
 func (r *UserRepo) AdminUpdateSkill(ctx context.Context, skillID string, title string, price int, isActive bool) error {
 	query := `UPDATE skills SET title = $1, price = $2, is_active = $3 WHERE id = $4`
 	_, err := r.db.ExecContext(ctx, query, title, price, isActive, skillID)
-
-	r.clearFeedCache(ctx)
 
 	return err
 }
@@ -742,13 +761,6 @@ func (r *UserRepo) CleanStaleDeals(ctx context.Context) error {
 		}
 	}
 	return nil
-}
-
-func (r *UserRepo) clearFeedCache(ctx context.Context) {
-	keys := r.rdb.Keys(ctx, "feed_v2:*").Val()
-	if len(keys) > 0 {
-		r.rdb.Del(ctx, keys...)
-	}
 }
 
 func (r *UserRepo) GetDealNotificationData(ctx context.Context, skillID string) (domain.DealNotificationData, error) {
@@ -828,16 +840,35 @@ func (r *UserRepo) GetCities(ctx context.Context) ([]domain.City, error) {
 	return cities, err
 }
 
-func (r *UserRepo) SaveMessage(ctx context.Context, msg domain.Message) error {
+func (r *UserRepo) SaveMessage(ctx context.Context, msg *domain.Message) error {
 	query := `INSERT INTO messages (deal_id, sender_id, receiver_id, text, reply_to_id, reply_to_text)
-	          VALUES ($1, $2, $3, $4, $5, $6)`
-	_, err := r.db.ExecContext(ctx, query, msg.DealID, msg.SenderID, msg.ReceiverID, msg.Text, msg.ReplyToID, msg.ReplyToText)
-	return err
+	          VALUES ($1, $2, $3, $4, $5, $6) RETURNING id, created_at`
+	return r.db.QueryRowxContext(ctx, query, msg.DealID, msg.SenderID, msg.ReceiverID, msg.Text, msg.ReplyToID, msg.ReplyToText).
+		Scan(&msg.ID, &msg.CreatedAt)
+}
+
+func (r *UserRepo) EditMessage(ctx context.Context, id int, senderID, receiverID, text string) (bool, error) {
+	return r.changedOne(ctx, `UPDATE messages SET text = $1, is_edited = TRUE
+		WHERE id = $2 AND sender_id = $3 AND receiver_id = $4`, text, id, senderID, receiverID)
+}
+
+func (r *UserRepo) ReactToMessage(ctx context.Context, id int, userID, partnerID, reaction string) (bool, error) {
+	return r.changedOne(ctx, `UPDATE messages SET reaction = $1
+		WHERE id = $2 AND ((sender_id = $3 AND receiver_id = $4) OR (sender_id = $4 AND receiver_id = $3))`, reaction, id, userID, partnerID)
+}
+
+func (r *UserRepo) changedOne(ctx context.Context, query string, args ...any) (bool, error) {
+	res, err := r.db.ExecContext(ctx, query, args...)
+	if err != nil {
+		return false, err
+	}
+	n, err := res.RowsAffected()
+	return n == 1, err
 }
 
 func (r *UserRepo) GetDealMessages(ctx context.Context, dealID string) ([]domain.Message, error) {
 	var msgs []domain.Message
-	query := `SELECT id, deal_id, sender_id, receiver_id, text, is_read, reply_to_id, reply_to_text, created_at
+	query := `SELECT id, deal_id, sender_id, receiver_id, text, is_read, is_edited, reaction, reply_to_id, reply_to_text, created_at
 	          FROM messages WHERE deal_id = $1 ORDER BY created_at ASC`
 	err := r.db.SelectContext(ctx, &msgs, query, dealID)
 	return msgs, err
@@ -846,10 +877,12 @@ func (r *UserRepo) GetDealMessages(ctx context.Context, dealID string) ([]domain
 func (r *UserRepo) GetChatHistory(ctx context.Context, user1, user2 string) ([]domain.Message, error) {
 	var msgs []domain.Message
 	query := `
-		SELECT id, deal_id, sender_id, receiver_id, text, is_read, reply_to_id, reply_to_text, created_at
+		SELECT id, deal_id, sender_id, receiver_id, text, is_read, is_edited, reaction, reply_to_id, reply_to_text, created_at
 		FROM messages 
-		WHERE (sender_id = $1 AND receiver_id = $2) 
-		   OR (sender_id = $2 AND receiver_id = $1)
+		WHERE ((sender_id = $1 AND receiver_id = $2)
+		   OR (sender_id = $2 AND receiver_id = $1))
+		  AND id > COALESCE((SELECT cleared_message_id FROM chat_preferences
+		                     WHERE user_id::text = $1::text AND partner_id::text = $2::text), 0)
 		ORDER BY created_at ASC
 	`
 	err := r.db.SelectContext(ctx, &msgs, query, user1, user2)
@@ -859,7 +892,13 @@ func (r *UserRepo) GetChatHistory(ctx context.Context, user1, user2 string) ([]d
 func (r *UserRepo) GetUserChats(ctx context.Context, userID string) ([]domain.ChatContact, error) {
 	var contacts []domain.ChatContact
 	query := `
-		WITH LastMessages AS (
+		WITH visible AS (
+			SELECT m.* FROM messages m
+			LEFT JOIN chat_preferences p ON p.user_id::text = $1::text
+				AND p.partner_id::text = CASE WHEN m.sender_id = $1 THEN m.receiver_id ELSE m.sender_id END
+			WHERE (m.sender_id = $1 OR m.receiver_id = $1) AND m.id > COALESCE(p.cleared_message_id, 0)
+		),
+		LastMessages AS (
 			SELECT 
 				CASE WHEN sender_id = $1 THEN receiver_id ELSE sender_id END as partner_id,
 				text,
@@ -868,12 +907,11 @@ func (r *UserRepo) GetUserChats(ctx context.Context, userID string) ([]domain.Ch
 					PARTITION BY CASE WHEN sender_id = $1 THEN receiver_id ELSE sender_id END 
 					ORDER BY created_at DESC
 				) as rn
-			FROM messages
-			WHERE sender_id = $1 OR receiver_id = $1
+			FROM visible
 		),
 		UnreadCounts AS (
 			SELECT sender_id as partner_id, COUNT(*) as unread_count
-			FROM messages
+			FROM visible
 			WHERE receiver_id = $1 AND is_read = FALSE
 			GROUP BY sender_id
 		)
@@ -960,8 +998,17 @@ func (r *UserRepo) LinkTelegram(ctx context.Context, token string, telegramID in
 }
 
 func (r *UserRepo) DeleteChatHistory(ctx context.Context, userID, partnerID string) error {
-	query := `DELETE FROM messages WHERE (sender_id = $1 AND receiver_id = $2) OR (sender_id = $2 AND receiver_id = $1)`
-	_, err := r.db.ExecContext(ctx, query, userID, partnerID)
+	var last int
+	err := r.db.GetContext(ctx, &last, `SELECT COALESCE(MAX(id), 0) FROM messages
+		WHERE (sender_id = $1 AND receiver_id = $2) OR (sender_id = $2 AND receiver_id = $1)`, userID, partnerID)
+	if err != nil {
+		return err
+	}
+	_, err = r.db.ExecContext(ctx, `
+		INSERT INTO chat_preferences (user_id, partner_id, cleared_message_id)
+		VALUES ($1, $2, $3)
+		ON CONFLICT (user_id, partner_id)
+		DO UPDATE SET cleared_message_id = EXCLUDED.cleared_message_id`, userID, partnerID, last)
 	return err
 }
 
@@ -1027,7 +1074,7 @@ func (r *UserRepo) SetDealMeetingURL(ctx context.Context, dealID, url string) er
 
 func (r *UserRepo) GetDealByID(ctx context.Context, id string) (*domain.Deal, error) {
 	var deal domain.Deal
-	err := r.db.GetContext(ctx, &deal, "SELECT id, skill_id, initiator_id, receiver_id, status, created_at, scheduled_at FROM deals WHERE id = $1", id)
+	err := r.db.GetContext(ctx, &deal, "SELECT id, COALESCE(skill_id::text, '') as skill_id, initiator_id, receiver_id, student_id, teacher_id, status, created_at, scheduled_at FROM deals WHERE id = $1", id)
 	return &deal, err
 }
 
@@ -1058,7 +1105,7 @@ func (r *UserRepo) GetLeaderboard(ctx context.Context) ([]domain.LeaderboardUser
 		SELECT 
 			u.id, u.username, COALESCE(u.avatar_url, '') as avatar_url, u.rating,
 			(SELECT count(*) FROM reviews WHERE target_id = u.id) as reviews_count,
-			(SELECT count(*) FROM deals WHERE receiver_id = u.id AND status = 'completed') as completed_deals
+			(SELECT count(*) FROM deals WHERE teacher_id = u.id AND status = 'completed') as completed_deals
 		FROM users u
 		WHERE (SELECT count(*) FROM reviews WHERE target_id = u.id) > 0
 		ORDER BY u.rating DESC, reviews_count DESC, completed_deals DESC
@@ -1071,7 +1118,7 @@ func (r *UserRepo) GetLeaderboard(ctx context.Context) ([]domain.LeaderboardUser
 func (r *UserRepo) GetUserAchievements(ctx context.Context, userID string) ([]domain.Achievement, error) {
 	var completedDeals, mentorDeals, fiveStarReviews int
 	r.db.GetContext(ctx, &completedDeals, "SELECT count(*) FROM deals WHERE (initiator_id = $1 OR receiver_id = $1) AND status = 'completed'", userID)
-	r.db.GetContext(ctx, &mentorDeals, "SELECT count(*) FROM deals WHERE receiver_id = $1 AND status = 'completed'", userID)
+	r.db.GetContext(ctx, &mentorDeals, "SELECT count(*) FROM deals WHERE teacher_id = $1 AND status = 'completed'", userID)
 	r.db.GetContext(ctx, &fiveStarReviews, "SELECT count(*) FROM reviews WHERE target_id = $1 AND score = 5", userID)
 
 	claimedMap := make(map[string]bool)
@@ -1185,16 +1232,16 @@ func (r *UserRepo) ResolveReport(ctx context.Context, reportID string, status st
 	return err
 }
 
-func (r *UserRepo) GetUpcomingDeals(ctx context.Context) ([]domain.Deal, error) {
+func (r *UserRepo) ClaimUpcomingDeals(ctx context.Context) ([]domain.Deal, error) {
 	var deals []domain.Deal
 	query := `
-		SELECT id, skill_id, initiator_id, receiver_id, status, created_at, scheduled_at, meeting_url 
-		FROM deals 
-		WHERE status = 'accepted' 
-		  AND scheduled_at IS NOT NULL 
+		UPDATE deals SET reminded_at = NOW()
+		WHERE status = 'accepted'
+		  AND reminded_at IS NULL
 		  AND meeting_url IS NOT NULL
-		  AND scheduled_at >= NOW() + INTERVAL '55 minutes'
-		  AND scheduled_at <= NOW() + INTERVAL '65 minutes'
+		  AND scheduled_at BETWEEN (NOW() AT TIME ZONE 'UTC') + INTERVAL '55 minutes'
+		                       AND (NOW() AT TIME ZONE 'UTC') + INTERVAL '65 minutes'
+		RETURNING id, COALESCE(skill_id::text, '') as skill_id, student_id, teacher_id, status, scheduled_at, meeting_url
 	`
 	err := r.db.SelectContext(ctx, &deals, query)
 	return deals, err

@@ -77,19 +77,22 @@ export default function PublicProfile() {
         }
     }, [id, myId, token])
 
-    const handleCreateDealClick = (skillId: string, price: number) => {
+    const handleCreateDealClick = (skillId: string, price: number, teaches: boolean) => {
         if (!myId || !token) {
             toast.error("Спочатку увійдіть в акаунт");
             navigate("/login");
             return;
         }
 
-        if (myBalance !== null && myBalance < price) {
+        if (!teaches && myBalance !== null && myBalance < price) {
             toast.error("Недостатньо хвилин на балансі!");
             return;
         }
 
-        confirmAction(`Ви впевнені, що хочете відгукнутися на це оголошення? З вашого балансу буде списано ${price} хв.`, async () => {
+        const question = teaches
+            ? `Ви станете ментором на цьому уроці. Після уроку ви отримаєте ${price} хв.`
+            : `Ви впевнені, що хочете відгукнутися на це оголошення? З вашого балансу буде списано ${price} хв.`;
+        confirmAction(question, async () => {
             const res = await fetch(`${API_URL}/deals/`, {
                 method: "POST", headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` },
                 body: JSON.stringify({ skill_id: skillId, initiator_id: myId })
@@ -215,7 +218,7 @@ export default function PublicProfile() {
                                     <div className="flex flex-col items-end gap-2 w-full md:w-auto">
                                         <span className="font-black text-indigo-600 dark:text-indigo-400 text-xl">{skill.price} <small className="text-xs text-slate-400 font-bold">хв</small></span>
                                         {user.id !== myId ? (
-                                            <Button onClick={() => handleCreateDealClick(skill.id, skill.price)} className="w-full md:w-auto bg-indigo-600 hover:bg-indigo-700 text-white font-bold shadow-md hover:shadow-lg transition-all rounded-xl">
+                                            <Button onClick={() => handleCreateDealClick(skill.id, skill.price, skill.type === 'learn')} className="w-full md:w-auto bg-indigo-600 hover:bg-indigo-700 text-white font-bold shadow-md hover:shadow-lg transition-all rounded-xl">
                                                 Відгукнутися
                                             </Button>
                                         ) : (

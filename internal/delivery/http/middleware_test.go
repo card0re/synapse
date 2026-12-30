@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/card0re/synapse/internal/auth"
 	"github.com/card0re/synapse/internal/domain"
 	"github.com/gin-gonic/gin"
 	"github.com/golang-jwt/jwt/v5"
@@ -108,6 +109,10 @@ func TestAuthMiddlewareRejectsBadTokens(t *testing.T) {
 type adminStub struct {
 	domain.UserUseCase
 	user *domain.User
+}
+
+func (adminStub) SessionRevoked(context.Context, string, time.Time) (bool, error) {
+	return false, nil
 }
 
 func (s adminStub) GetUserByID(context.Context, string) (*domain.User, error) {
@@ -283,5 +288,57 @@ func TestLimiterForgetsAfterWindow(t *testing.T) {
 	time.Sleep(5 * time.Millisecond)
 	if !l.allow("a") {
 		t.Error("після вікна лічильник мав скинутись")
+	}
+}
+
+func TestLimiterWindowIsNotExtendedByTraffic(t *testing.T) {
+	l := newLimiter(2, 60*time.Millisecond)
+	deadline := time.Now().Add(400 * time.Millisecond)
+	passed := 0
+	for time.Now().Before(deadline) {
+		if l.allow("wifi") {
+			passed++
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	if passed < 6 {
+		t.Errorf("за сім вікон пройшло %d спроб: постійний трафік сам себе блокує", passed)
+	}
+}
+
+func TestSchoolWifiCanSignIn(t *testing.T) {
+	r := gin.New()
+	r.POST("/login", RateLimitAuth(), func(c *gin.Context) { c.Status(http.StatusOK) })
+	for i := 1; i <= 35; i++ {
+		req := httptest.NewRequest(http.MethodPost, "/login", nil)
+		req.RemoteAddr = "192.0.2.77:1000"
+		w := httptest.NewRecorder()
+		r.ServeHTTP(w, req)
+		if w.Code != http.StatusOK {
+			t.Fatalf("клас за одним Wi-Fi: вхід №%d отримав %d", i, w.Code)
+		}
+	}
+}
+
+type revokedStub struct{ stubUseCase }
+
+func (revokedStub) SessionRevoked(_ context.Context, _ string, issuedAt time.Time) (bool, error) {
+	return time.Since(issuedAt) > time.Hour, nil
+}
+
+func TestRevokedSessionIsRejected(t *testing.T) {
+	t.Setenv("JWT_SECRET_KEY", testSecret)
+	r := gin.New()
+	r.GET("/x", AuthMiddleware(), NewHandler(revokedStub{}).RejectBanned(), func(c *gin.Context) { c.Status(http.StatusOK) })
+	for age, want := range map[time.Duration]int{0: http.StatusOK, 2 * time.Hour: http.StatusUnauthorized} {
+		req := httptest.NewRequest(http.MethodGet, "/x", nil)
+		req.Header.Set("Authorization", "Bearer "+sign(t, jwt.SigningMethodHS256, []byte(testSecret), jwt.MapClaims{
+			"user_id": "u-1", "exp": time.Now().Add(auth.TokenTTL - age).Unix(),
+		}))
+		w := httptest.NewRecorder()
+		r.ServeHTTP(w, req)
+		if w.Code != want {
+			t.Errorf("токен віком %v: %d, очікувалось %d", age, w.Code, want)
+		}
 	}
 }

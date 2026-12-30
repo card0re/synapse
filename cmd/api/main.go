@@ -12,7 +12,6 @@ import (
 	_ "github.com/jackc/pgx/v5/stdlib"
 	"github.com/jmoiron/sqlx"
 	"github.com/joho/godotenv"
-	"github.com/redis/go-redis/v9"
 	"golang.org/x/crypto/bcrypt"
 
 	"github.com/card0re/synapse/internal/bot"
@@ -44,45 +43,11 @@ func main() {
 	db.SetConnMaxLifetime(30 * time.Minute)
 	log.Println("✅ БД успішно підключена")
 
-	for _, stmt := range []string{
-		`ALTER TABLE users ADD COLUMN IF NOT EXISTS auth_code VARCHAR(6)`,
-		`ALTER TABLE users ALTER COLUMN auth_code TYPE VARCHAR(10)`,
-		`ALTER TABLE users ADD COLUMN IF NOT EXISTS auth_code_expires_at TIMESTAMPTZ`,
-		`ALTER TABLE users ADD COLUMN IF NOT EXISTS email_verified BOOLEAN DEFAULT true`,
-		`ALTER TABLE users ALTER COLUMN email_verified SET DEFAULT false`,
-		`ALTER TABLE users ADD COLUMN IF NOT EXISTS telegram_link_token VARCHAR(64)`,
-		`ALTER TABLE users ADD COLUMN IF NOT EXISTS is_banned BOOLEAN DEFAULT FALSE`,
-		`ALTER TABLE users ALTER COLUMN balance_minutes SET DEFAULT 120`,
-		`ALTER TABLE messages ADD COLUMN IF NOT EXISTS reply_to_id INTEGER`,
-		`ALTER TABLE messages ADD COLUMN IF NOT EXISTS reply_to_text TEXT`,
-		`DROP INDEX IF EXISTS reviews_deal_id_key`,
-		`CREATE UNIQUE INDEX IF NOT EXISTS reviews_deal_reviewer_key ON reviews (deal_id, reviewer_id)`,
-		`CREATE UNIQUE INDEX IF NOT EXISTS users_email_key ON users (email)`,
-		`UPDATE users SET phone_number = NULL WHERE phone_number = ''`,
-	} {
-		if _, err := db.Exec(stmt); err != nil {
-			log.Printf("⚠️ Схема: не вдалося виконати %q: %v", stmt, err)
-		}
-	}
+	postgres.EnsureSchema(db)
 
 	rehashPlaintextPasswords(db)
 
-	redisAddr := os.Getenv("REDIS_ADDR")
-	if redisAddr == "" {
-		redisAddr = "localhost:6379"
-	}
-	rdb := redis.NewClient(&redis.Options{
-		Addr:     redisAddr,
-		Password: os.Getenv("REDIS_PASSWORD"),
-		DB:       0,
-	})
-	if _, err := rdb.Ping(context.Background()).Result(); err != nil {
-		log.Printf("⚠️ Не вдалося підключитися до Redis (кеш не працюватиме): %v", err)
-	} else {
-		log.Println("⚡ Redis успішно підключено")
-	}
-
-	userRepo := postgres.NewUserRepository(db, rdb)
+	userRepo := postgres.NewUserRepository(db)
 	emailSvc := service.NewEmailService()
 	go emailSvc.Start()
 

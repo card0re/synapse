@@ -42,7 +42,7 @@
 |---|---|
 | Cloud Run `skillswap-api` | 1 vCPU / 512Mi, min=1, max=20, concurrency 80, timeout 300s, `--source .` из `irpen` |
 | Cloud Run `skillswap-frontend` | 1 vCPU / 512Mi, min=0, max=20, `--source frontend/` |
-| Cloud Run `google-review-nfc` | 1 vCPU / 512Mi, min=1, max=3, `--source .` из `C:\Users\waltho\Documents\coding\site card` |
+| Cloud Run `google-review-nfc` | 1 vCPU / 512Mi, min=1, max=3, `--source .` из `~/coding/site card` |
 | Cloud SQL `skillswap-db` | Postgres 15, db-f1-micro, диск 10 ГБ PD_SSD, zonal, автобэкапы выключены |
 | База `skillswap` | **реальных данных 75 202 560 байт (~72 МиБ)** — дамп и заливка занимают минуты |
 | Secret Manager | 9 секретов: `JWT_SECRET_KEY`, `DATABASE_URL`, `TELEGRAM_BOT_TOKEN`, `GEMINI_API_KEY`, `SMTP_PASSWORD`, `telegram-token`, `novaposhta-key`, `google-credentials-json`, `google-token-json` |

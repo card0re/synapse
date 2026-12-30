@@ -40,7 +40,7 @@ export default function Feed() {
 
     const [reportData, setReportData] = useState<{type: 'user'|'skill'|'deal', id: string} | null>(null)
 
-    const [dealConfirm, setDealConfirm] = useState<{skillId: string, price: number} | null>(null)
+    const [dealConfirm, setDealConfirm] = useState<{skillId: string, price: number, teaches: boolean} | null>(null)
 
     const navigate = useNavigate()
     const token = localStorage.getItem("token")
@@ -146,12 +146,12 @@ export default function Feed() {
         return `${age} років`;
     }
 
-    const handleCreateDealClick = (skillId: string, price: number) => {
-        if (myBalance !== null && myBalance < price) {
+    const handleCreateDealClick = (skillId: string, price: number, teaches: boolean) => {
+        if (!teaches && myBalance !== null && myBalance < price) {
             toast.error("Недостатньо хвилин на балансі!");
             return;
         }
-        setDealConfirm({ skillId, price });
+        setDealConfirm({ skillId, price, teaches });
     }
 
     const executeDeal = async () => {
@@ -228,7 +228,7 @@ export default function Feed() {
                         </div>
                         <Button
                             size="sm"
-                            onClick={() => handleCreateDealClick(s.skill_id, s.price)}
+                            onClick={() => handleCreateDealClick(s.skill_id, s.price, s.type === 'learn')}
                             className="bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm px-5 font-bold shadow-md transition-transform active:scale-95 z-10"
                         >
                             Відгукнутись
@@ -466,7 +466,7 @@ export default function Feed() {
                                 <h3 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">Підтвердження</h3>
                             </div>
                             <p className="text-slate-600 dark:text-slate-300 mb-8 text-base leading-relaxed">
-                                Бажаєте відгукнутися на це оголошення? З вашого балансу буде списано <span className="font-black text-indigo-600 dark:text-indigo-400">{dealConfirm.price} хв</span>.
+                                {dealConfirm.teaches ? 'Ви станете ментором на цьому уроці. Після уроку ви отримаєте ' : 'Бажаєте відгукнутися на це оголошення? З вашого балансу буде списано '}<span className="font-black text-indigo-600 dark:text-indigo-400">{dealConfirm.price} хв</span>.
                             </p>
                             <div className="flex gap-3">
                                 <Button
