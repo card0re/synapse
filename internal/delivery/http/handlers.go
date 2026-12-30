@@ -16,10 +16,6 @@ import (
 	"time"
 )
 
-// serverError логує справжню причину і віддає клієнту загальне повідомлення.
-// Помилки з шару репозиторію несуть у собі SQL і назви таблиць — це підказка
-// для того, хто шукає, за що зачепитись, а користувачу вона все одно ні про
-// що не каже.
 func serverError(c *gin.Context, err error) {
 	log.Printf("500 %s %s: %v", c.Request.Method, c.Request.URL.Path, err)
 	c.JSON(http.StatusInternalServerError, gin.H{"error": "Внутрішня помилка сервера"})
@@ -29,26 +25,16 @@ type Handler struct {
 	userUC domain.UserUseCase
 }
 
-// currentUserID — ID власника токена. Усе, що стосується чужого акаунта чи
-// чужих хвилин, має звірятися саме з ним, а не з полем у тілі запиту:
-// тіло пише клієнт, і туди можна вписати будь-який UUID.
 func currentUserID(c *gin.Context) string {
 	v, _ := c.Get("userId")
 	s, _ := v.(string)
 	return s
 }
 
-// isAdmin вимагає обидва клейми: роль і підтверджену пошту єдиного адміна.
-// Самої ролі замало — токени, видані за старим правилом (колонка users.role),
-// пошти не несуть, і адмінських обходів більше не дають.
 func isAdmin(c *gin.Context) bool {
 	return c.GetString("userRole") == "admin" && auth.IsAdminEmail(c.GetString("userEmail"))
 }
 
-// issueToken — єдине місце, де вхід віддає токен. Роль у відповіді виводиться
-// з тієї ж пошти, що й у токені, інакше фронт показував би адмінку тому, кому
-// жодна адмінська ручка все одно не відповість. verifiedEmail непорожній лише
-// у Google-вході: тільки там адресу підтвердив провайдер.
 func issueToken(c *gin.Context, user *domain.User, verifiedEmail string) (string, bool) {
 	token, err := auth.GenerateToken(user.ID, verifiedEmail)
 	if err != nil {
@@ -71,10 +57,7 @@ type addSkillInput struct {
 	Type        string  `json:"type" binding:"required"`
 	Title       string  `json:"title" binding:"required"`
 	Description *string `json:"description"`
-	// binding:"required" відсікає лише нуль. Від'ємна ціна проходила далі й у
-	// CreateDeal нараховувала хвилини замовнику замість того, щоб списати.
-	// min=10 — та сама межа, що вже стоїть у формі (Profile.tsx, min="10").
-	Price int `json:"price" binding:"required,min=10"`
+	Price       int     `json:"price" binding:"required,min=10"`
 }
 
 type AdminUserUpdateRequest struct {
@@ -93,8 +76,6 @@ type updateProfileInput struct {
 	AvatarURL   *string `json:"avatar_url"`
 }
 
-// target_id свідомо немає: кого оцінюють, визначає сама угода. Поки він
-// приходив у тілі, будь-який користувач ставив оцінку будь-кому — або собі.
 type createReviewInput struct {
 	Score   int     `json:"score" binding:"required"`
 	Comment *string `json:"comment"`
@@ -109,9 +90,6 @@ type loginEmailInput struct {
 	Password string `json:"password" binding:"required"`
 }
 
-// Status — закритий список: раніше будь-який рядок проходив у catch-all гілку
-// репозиторію і ставав статусом угоди, зокрема вигаданий, з якого потім можна
-// було повернутись у грошову гілку.
 type updateDealStatusInput struct {
 	Status      string     `json:"status" binding:"required,oneof=pending negotiating accepted rejected cancelled cancel_requested completed disputed"`
 	ScheduledAt *time.Time `json:"scheduled_at"`
@@ -147,46 +125,33 @@ func (h *Handler) InitRoutes(router *gin.Engine) {
 		authGroup := api.Group("/users")
 		authGroup.Use(RateLimitAuth())
 		{
-			// POST /register тут не було чого робити: реєстрацію з Telegram
-			// бот виконує в процесі (internal/bot/telegram.go), а маршрут був
-			// відкритий і на відомий telegram_id повертав чужу картку цілком —
-			// з поштою, телефоном і датою народження.
 			authGroup.POST("/login", h.loginUser)
 			authGroup.POST("/login/email", h.loginWithEmail)
 			authGroup.POST("/login/google", h.googleLogin)
 			authGroup.POST("/register/email", h.registerEmail)
 		}
 
-		// Решта публічних маршрутів без лімітів
 		api.GET("/cities", h.GetCities)
 		api.GET("/feed/", h.getFeed)
 
-		// 👇 ПЕРЕНЕСЕНО СЮДИ 👇
-		// Вебсокет має власну перевірку токена через параметр ?token=
 		api.GET("/ws", h.WebSocketChat)
 
-		// 👇 ПЕРЕНЕСЕНО СЮДИ 👇
-		// Дані публічного профілю (доступні для перегляду всім)
 		api.GET("/users/public/:id", h.getPublicProfile)
 		api.GET("/users/:id/reviews", h.getUserReviews)
 		api.GET("/users/:id/achievements", h.GetUserAchievements)
 		api.GET("/skills/:user_id", h.getUserSkills)
 		api.GET("/leaderboard", h.GetLeaderboard)
 
-		// 2. ЗАХИЩЕНІ МАРШРУТИ (жорстко вимагають Authorization: Bearer токен)
 		protected := api.Group("/")
 		protected.Use(AuthMiddleware(), h.RejectBanned(), RateLimitPerUser())
 		{
 			protected.GET("/news", h.GetNews)
-			// verify-email/send тепер за авторизацією: відкритий, він слав реальну
-			// пошту з акаунта власника на будь-яку валідну адресу без входу.
 			protected.POST("/users/verify-email/send", h.sendEmailVerification)
 			protected.POST("/users/verify-email/confirm", h.confirmEmailVerification)
 			protected.POST("/reports", h.CreateReport)
 			protected.GET("/feed/matches", h.getMatches)
 			protected.GET("/users/profile/:id", UserOwnershipMiddleware("id"), h.getProfile)
 
-			// 3. МАРШРУТИ ВЛАСНИКА (доступні ТІЛЬКИ власнику акаунта)
 			userOwn := protected.Group("/users/:id")
 			userOwn.Use(UserOwnershipMiddleware("id"))
 			{
@@ -201,11 +166,9 @@ func (h *Handler) InitRoutes(router *gin.Engine) {
 				userOwn.POST("/claim-bonus", h.ClaimAchievementBonus)
 			}
 
-			// Оновлення профілю
 			protected.PUT("/users/profile/:userId", UserOwnershipMiddleware("userId"), h.UpdateProfile)
 			protected.GET("/users/search", h.searchUsers)
 
-			// Навички
 			skills := protected.Group("/skills")
 			{
 				skills.POST("/", h.addSkill)
@@ -213,7 +176,6 @@ func (h *Handler) InitRoutes(router *gin.Engine) {
 				skills.DELETE("/:id", h.deleteSkill)
 			}
 
-			// Угоди
 			deals := protected.Group("/deals")
 			{
 				deals.POST("/", h.createDeal)
@@ -223,7 +185,6 @@ func (h *Handler) InitRoutes(router *gin.Engine) {
 				deals.GET("/outgoing/:user_id", UserOwnershipMiddleware("user_id"), h.getOutgoingDeals)
 			}
 
-			// 4. АДМІНСЬКІ МАРШРУТИ
 			admin := protected.Group("/admin")
 			admin.Use(h.RequireAdmin())
 			{
@@ -247,8 +208,6 @@ func (h *Handler) InitRoutes(router *gin.Engine) {
 	}
 }
 
-// abortIfBanned — єдине місце, де бан узагалі щось означає: далі токен видається
-// на 72 години, тож бан діє з наступного входу.
 func abortIfBanned(c *gin.Context, user *domain.User) bool {
 	if user != nil && user.IsBanned {
 		c.JSON(http.StatusForbidden, gin.H{"error": "Акаунт заблоковано адміністрацією"})
@@ -274,7 +233,6 @@ func (h *Handler) loginUser(c *gin.Context) {
 		return
 	}
 
-	//JWT
 	token, ok := issueToken(c, user, "")
 	if !ok {
 		return
@@ -288,14 +246,12 @@ func (h *Handler) loginUser(c *gin.Context) {
 }
 
 func (h *Handler) getProfile(c *gin.Context) {
-	// Беремо ID напряму як рядок (UUID)
 	userID := c.Param("id")
 	if userID == "" {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Невірний ID"})
 		return
 	}
 
-	// Використовуємо GetUserByID, який чудово працює з UUID
 	user, err := h.userUC.GetUserByID(c.Request.Context(), userID)
 	if err != nil {
 		c.JSON(http.StatusNotFound, gin.H{"error": "Користувача не знайдено"})
@@ -360,8 +316,6 @@ func (h *Handler) getFeed(c *gin.Context) {
 	maxPrice := c.Query("max_price")
 	minRating := c.Query("min_rating")
 
-	// Числові фільтри йдуть у типізовані колонки: нечисловий city_id=abc раніше
-	// давав 500 (pgx відхиляв приведення ще до запиту). Відсікаємо на вході 400.
 	for _, v := range []string{cityID, minPrice, maxPrice} {
 		if v != "" {
 			if _, err := strconv.Atoi(v); err != nil {
@@ -398,7 +352,6 @@ func (h *Handler) createDeal(c *gin.Context) {
 	}
 
 	if err := h.userUC.CreateDeal(c.Request.Context(), input.SkillID, currentUserID(c)); err != nil {
-		// "недостатньо хвилин", "це ваша власна навичка" — це відповідь користувачу, не 500
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
@@ -431,8 +384,6 @@ func (h *Handler) getOutgoingDeals(c *gin.Context) {
 func (h *Handler) UpdateProfile(c *gin.Context) {
 	userID := c.Param("userId")
 
-	// Межі довжини: avatar_url і bio — колонки text без обмеження, а аватар
-	// base64 на 200 КБ дублювався в кожен рядок публічної стрічки і в її кеш.
 	var req struct {
 		Username  *string `json:"username" binding:"omitempty,max=64"`
 		Phone     *string `json:"phone_number" binding:"omitempty,max=32"`
@@ -449,6 +400,7 @@ func (h *Handler) UpdateProfile(c *gin.Context) {
 
 	err := h.userUC.UpdateProfile(c.Request.Context(), userID, req.Username, req.Phone, req.Bio, req.AvatarURL, req.CityID, req.BirthDate)
 	if err != nil {
+		log.Printf("update profile: %v", err)
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Помилка оновлення профілю"})
 		return
 	}
@@ -470,8 +422,6 @@ func (h *Handler) createReview(c *gin.Context) {
 		return
 	}
 
-	// Не isDealParticipant: той для адміна повертає true, не читаючи угоду, і
-	// віддати з неї другу сторону не може. Тут потрібна саме угода.
 	deal, err := h.userUC.GetDealByID(c.Request.Context(), dealID)
 	if err != nil {
 		c.JSON(http.StatusForbidden, gin.H{"error": "Відгук може залишити лише учасник угоди"})
@@ -499,11 +449,6 @@ func (h *Handler) createReview(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"message": "Дякуємо за ваш відгук!"})
 }
 
-// timingEqualizerHash — справжній bcrypt-хеш від випадкового рядка. Потрібен
-// лише для того, щоб вхід із невідомою поштою витрачав стільки ж часу, скільки
-// з відомою: підсунути сюди щось несхоже на хеш не можна, bcrypt відкине його
-// миттєво й різниця в часі лишиться. Пароль від нього нікому не відомий і
-// збігтися не може.
 const timingEqualizerHash = "$2a$10$SNvVgCVEKYtNmyDKbiQkbuS2du5fsr4xfgPP7e4SDys59sltnvWPu"
 
 func (h *Handler) loginWithEmail(c *gin.Context) {
@@ -513,13 +458,6 @@ func (h *Handler) loginWithEmail(c *gin.Context) {
 		return
 	}
 
-	// Три випадки — такої пошти немає, акаунт без пароля, пароль не підійшов —
-	// мусять бути незрозумілі ззовні. Раніше їх розрізняли двома способами:
-	// окреме повідомлення «акаунт не має пароля» прямо підтверджувало, що
-	// адреса зареєстрована, а відповідь на невідому адресу приходила миттєво,
-	// бо bcrypt для неї не рахувався — різниця в сотню мілісекунд видно.
-	// Ключ — сама пошта, а не IP: інакше перебір обходиться підміною
-	// X-Forwarded-For, і лічильник у кожного з двадцяти інстансів свій.
 	attemptKey := strings.ToLower(strings.TrimSpace(input.Email))
 	if !loginAttempts.allow(attemptKey) {
 		c.JSON(http.StatusTooManyRequests, gin.H{"error": "Забагато спроб входу. Спробуйте за 15 хвилин."})
@@ -535,14 +473,11 @@ func (h *Handler) loginWithEmail(c *gin.Context) {
 		known = true
 	}
 
-	// Рахуємо завжди, навіть коли зрівнювати нема з чим.
 	match := bcrypt.CompareHashAndPassword([]byte(stored), []byte(input.Password)) == nil
 	if !known || !match {
 		c.JSON(http.StatusUnauthorized, gin.H{"error": "Неверный email или пароль"})
 		return
 	}
-	// Вдалий вхід обнуляє лічильник: інакше той, хто кілька разів помилився
-	// сам, лишався б замкненим на 15 хвилин уже після правильного пароля.
 	loginAttempts.reset(attemptKey)
 
 	if abortIfBanned(c, user) {
@@ -557,17 +492,12 @@ func (h *Handler) loginWithEmail(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"message": "Успешный вход", "token": token, "user": user})
 }
 
-// dealTransitionAllowed — хто з двох сторін куди може перевести угоду. Учень
-// (ініціатор) платить: скасовує заявку, підтверджує проведений урок, відкриває
-// спір або просить скасувати. Ментор приймає чи відхиляє заявку й підтверджує
-// скасування. Зі спору виводить лише адмін.
 func dealTransitionAllowed(isInitiator bool, current, next string) bool {
 	if isInitiator {
 		switch current {
 		case "pending", "negotiating":
 			return next == "cancelled"
 		case "accepted":
-			// cancelled тут стає cancel_requested у UpdateDealStatus
 			return next == "completed" || next == "disputed" || next == "cancelled"
 		}
 		return false
@@ -581,9 +511,6 @@ func dealTransitionAllowed(isInitiator bool, current, next string) bool {
 	return false
 }
 
-// isDealParticipant — угодою розпоряджаються лише її дві сторони (ну і адмін).
-// ID угоди — звичайний UUID у посиланні, і без цієї перевірки будь-який
-// залогінений користувач міг завершити або скасувати чужий урок.
 func (h *Handler) isDealParticipant(c *gin.Context, dealID string) bool {
 	if isAdmin(c) {
 		return true
@@ -610,8 +537,6 @@ func (h *Handler) updateDealStatus(c *gin.Context) {
 		return
 	}
 
-	// Бути стороною угоди мало: ментор не може сам себе «оплатити», а учень не
-	// може після уроку повернути собі хвилини. Адмін вирішує спори, тому вільний.
 	if !isAdmin(c) {
 		deal, err := h.userUC.GetDealByID(c.Request.Context(), dealID)
 		if err != nil || !dealTransitionAllowed(deal.InitiatorID == currentUserID(c), deal.Status, input.Status) {
@@ -660,7 +585,6 @@ func (h *Handler) CreateUserByAdmin(c *gin.Context) {
 	c.JSON(http.StatusNotImplemented, gin.H{"message": "Функція створення користувача ще в розробці"})
 }
 
-// ownsSkill — оголошенням керує лише його автор: ID оголошення видно всім у стрічці.
 func (h *Handler) ownsSkill(c *gin.Context, skillID string) bool {
 	if isAdmin(c) {
 		return true
@@ -727,8 +651,6 @@ func generate6DigitCode() string {
 	return fmt.Sprintf("%06d", n.Int64())
 }
 func (h *Handler) sendEmailVerification(c *gin.Context) {
-	// Маршрут відкритий, тож без перевірки формату сюди можна було підставити
-	// будь-який рядок і слати листи куди завгодно з нашого акаунта.
 	var input struct {
 		Email string `json:"email" binding:"required,email"`
 	}
@@ -744,8 +666,6 @@ func (h *Handler) sendEmailVerification(c *gin.Context) {
 		return
 	}
 
-	// Лист відправляє SetEmailCode через чергу email-воркера. Раніше той самий
-	// код додатково слався ще й звідси — користувач отримував два однакові листи.
 	c.JSON(http.StatusOK, gin.H{"message": "Код відправлено!"})
 }
 
@@ -787,8 +707,6 @@ func (h *Handler) registerEmail(c *gin.Context) {
 
 	user, err := h.userUC.CreateUserWithEmail(c.Request.Context(), input.Email, string(hash), input.Username)
 	if err != nil {
-		// Відповідь однакова і для зайнятої пошти, і для збою бази, щоб реєстрація не
-		// підказувала, які адреси вже є. Причину видно лише в лозі.
 		log.Printf("register/email: %v", err)
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Помилка реєстрації. Можливо, такий email вже існує."})
 		return
@@ -843,9 +761,6 @@ func (h *Handler) getPublicProfile(c *gin.Context) {
 		c.JSON(404, gin.H{"error": "Користувача не знайдено"})
 		return
 	}
-	// Маршрут відкритий без авторизації: віддавати повну модель не можна,
-	// інакше пошта, телефон і дата народження кожного користувача
-	// витягуються перебором UUID.
 	c.JSON(200, user.PublicView())
 }
 
@@ -882,8 +797,6 @@ func (h *Handler) deleteAdminSkill(c *gin.Context) {
 }
 
 func (h *Handler) GetNews(c *gin.Context) {
-	// user_id раніше брався з query — по чужому UUID було видно чужі особисті
-	// новини, зокрема причини видалення оголошень модератором.
 	uidStr := currentUserID(c)
 
 	news, err := h.userUC.GetNews(c.Request.Context(), uidStr)
@@ -895,8 +808,6 @@ func (h *Handler) GetNews(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"news": news})
 }
 
-// GetNewsAdmin — повний список глобальних новин. Адмінка раніше брала
-// користувацький /news: п'ять найсвіжіших упереміш з особистими.
 func (h *Handler) GetNewsAdmin(c *gin.Context) {
 	news, err := h.userUC.GetAllGlobalNews(c.Request.Context())
 	if err != nil {
@@ -1217,7 +1128,7 @@ func (h *Handler) ResolveReportAdmin(c *gin.Context) {
 func (h *Handler) searchUsers(c *gin.Context) {
 	query := c.Query("q")
 	if len(query) < 2 {
-		c.JSON(http.StatusOK, gin.H{"users": []domain.User{}}) // Если запрос слишком короткий
+		c.JSON(http.StatusOK, gin.H{"users": []domain.User{}})
 		return
 	}
 

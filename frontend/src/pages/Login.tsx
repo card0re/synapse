@@ -26,7 +26,6 @@ export default function Login() {
         e.preventDefault()
         setLoading(true)
 
-        // Обновленные эндпоинты (без поддомена api.)
         const endpoint = loginMode === 'email' ? `${API_URL}/users/login/email` : `${API_URL}/users/login`
         const payload = loginMode === 'email' ? { email, password } : { code }
 
@@ -46,7 +45,6 @@ export default function Login() {
     const handleGoogleSuccess = async (credentialResponse: any) => {
         setLoading(true)
         try {
-            // Обновленный эндпоинт (без поддомена api.)
             const response = await fetch(`${API_URL}/users/login/google`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
@@ -70,7 +68,6 @@ export default function Login() {
 
             toast.success("Успішний вхід!");
 
-            // повне перезавантаження, а не SPA-перехід: WebSocketProvider читає токен один раз при монтуванні поза Router
             if (data.user.role === "admin") window.location.href = "/admin"
             else window.location.href = "/feed"
         } else {

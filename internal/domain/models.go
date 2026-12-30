@@ -21,21 +21,14 @@ type FeedItem struct {
 	BirthDate   *string `json:"-" db:"birth_date"`
 }
 
-// FeedItem їде в публічну стрічку, яку віддають без авторизації. Фронт із
-// дати народження рахує тільки вік, тож рахуємо вік на сервері, а саму дату
-// назовні не пускаємо. Зроблено через MarshalJSON, а не в кожному місці, де
-// стрічка збирається: таких місць два (GetAllFeed і GetMatches), і забути
-// одне — рівно той спосіб, яким подібні поля й витікають.
 func (f FeedItem) MarshalJSON() ([]byte, error) {
-	type feedItem FeedItem // без методу — інакше нескінченна рекурсія
+	type feedItem FeedItem
 	return json.Marshal(struct {
 		feedItem
 		Age *int `json:"age"`
 	}{feedItem(f), f.Age()})
 }
 
-// Age — повна кількість років, або nil, якщо дата не задана, порожня,
-// нульова (рік 0001 від time.Time) чи просто неправдоподібна.
 func (f FeedItem) Age() *int {
 	if f.BirthDate == nil || *f.BirthDate == "" {
 		return nil
@@ -47,8 +40,6 @@ func (f FeedItem) Age() *int {
 
 	now := time.Now()
 	age := now.Year() - born.Year()
-	// Порівнюємо місяць і день, а не YearDay: через високосні роки той самий
-	// день народження дає різний YearDay і рік життя губиться.
 	if now.Month() < born.Month() || (now.Month() == born.Month() && now.Day() < born.Day()) {
 		age--
 	}
@@ -158,27 +149,17 @@ type User struct {
 	BonusClaimed bool `json:"bonus_claimed" db:"bonus_claimed"`
 }
 
-// PublicView повертає копію користувача без персональних даних.
-// /users/public/:id відкритий без авторизації, тож усе, що тут лишається,
-// видно будь-кому в інтернеті, хто знає UUID.
 func (u User) PublicView() User {
 	u.TelegramID = nil
 	u.PhoneNumber = nil
 	u.Email = nil
 	u.BirthDate = nil
 	u.FullName = nil
-	// Гаманець і статус бана теж нікого стороннього не стосуються: user_id
-	// кожного автора лежить у публічній стрічці, тож по ньому можна було
-	// прочитати чужий баланс. Свій баланс фронт бере з /users/profile/:id.
 	u.BalanceMinutes = 0
 	u.FrozenMinutes = 0
 	u.MentoredMinutes = 0
 	u.LearnedMinutes = 0
 	u.IsBanned = false
-	// Роль теж нікого стороннього не стосується. Прав вона не дає — їх
-	// виводить auth.EffectiveRole із підтвердженої пошти, а не ця колонка, —
-	// але в публічному профілі вона показувала, який акаунт позначено
-	// адміністратором, тобто кого саме має сенс атакувати.
 	u.Role = ""
 	return u
 }

@@ -6,8 +6,6 @@ import (
 	"testing"
 )
 
-// Токен чату більше не їде в адресі: Cloud Run пише повний адрес запиту в
-// логи, тож ?token=... складав туди діючі ключі від акаунтів на 72 години.
 func TestWSTokenComesFromHeaderNotURL(t *testing.T) {
 	for _, tc := range []struct {
 		name     string
@@ -20,7 +18,6 @@ func TestWSTokenComesFromHeaderNotURL(t *testing.T) {
 		{"сама лише мітка", "bearer", "", ""},
 		{"заголовка немає", "", "", ""},
 
-		// Головне: адреса більше не є джерелом токена.
 		{"токен в адресі не приймається", "", "?token=jwt.abc.def", ""},
 		{"заголовок сильніший за адресу", "bearer, from.header", "?token=from.url", "from.header"},
 	} {

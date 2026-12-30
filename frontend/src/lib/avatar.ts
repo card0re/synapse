@@ -1,5 +1,3 @@
-// Заглушка аватара: ініціали в SVG data-URI. Раніше тут був ui-avatars.com, і
-// ім'я кожного користувача (зокрема дітей) йшло на сторонній сервіс.
 export function avatarFallback(name?: string | null): string {
     const initials = (name || "?")
         .trim()

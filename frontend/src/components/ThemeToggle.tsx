@@ -11,7 +11,6 @@ const initialDark = () => {
 export default function ThemeToggle() {
     const [isDark, setIsDark] = useState(initialDark);
     const { pathname } = useLocation();
-    // Публічні сторінки (лендинг, напрямки) світлі за задумом: тема діє лише в застосунку
     const isPublic = pathname === "/" || pathname.startsWith("/skills");
 
     useEffect(() => {
@@ -29,7 +28,6 @@ export default function ThemeToggle() {
         <button
             aria-label={isDark ? "Світла тема" : "Темна тема"}
             onClick={toggleTheme}
-            // bottom-28, щоб не перекривало навбар
             className="fixed bottom-28 right-6 z-[100] flex h-11 w-11 items-center justify-center rounded-lg bg-slate-950 border border-slate-800 dark:bg-slate-50 dark:border-slate-200 transition-transform active:scale-95"
         >
             <motion.div

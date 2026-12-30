@@ -149,7 +149,7 @@ type UserUseCase interface {
 	GetDealByID(ctx context.Context, id string) (*Deal, error)
 	GetSkillByID(ctx context.Context, id string) (*Skill, error)
 	ModerateMessage(ctx context.Context, text string) string
-	SendTelegramMessage(ctx context.Context, userID string, message string) error // Додаємо
+	SendTelegramMessage(ctx context.Context, userID string, message string) error
 	CheckUpcomingLessons(ctx context.Context) error
 	SearchUsers(ctx context.Context, query string, excludeID string) ([]User, error)
 }

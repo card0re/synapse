@@ -1,22 +1,12 @@
-// Напрямки обміну навичками. Кожен має власний текст, а не підставлену назву:
-// 16 майже однакових сторінок Google вважає штампованими (doorway pages) і
-// понижує. `match` використовується, щоб порахувати реальні оголошення у стрічці.
-
 export type Skill = {
     slug: string
     name: string
     emoji: string
-    /** Заголовок H1 — містить слова, які справді шукають */
     h1: string
-    /** Опис для <meta name="description"> */
     meta: string
-    /** Унікальний вступ, 2–3 речення */
     intro: string
-    /** Що зазвичай хочуть вивчати */
     learn: string[]
-    /** Що реально можна викладати, навіть без диплома */
     teach: string[]
-    /** Для підрахунку оголошень у стрічці */
     match: RegExp
 }
 
@@ -361,7 +351,6 @@ export const SKILLS: Skill[] = [
 
 export const bySlug = (slug?: string) => SKILLS.find((s) => s.slug === slug)
 
-/** Українська множина для слова «оголошення»: 1/2–4 → оголошення, 0/5+/11–14 → оголошень */
 export function adsPlural(n: number): string {
     const d10 = n % 10
     const d100 = n % 100

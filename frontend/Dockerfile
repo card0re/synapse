@@ -1,5 +1,3 @@
-# Статика фронтенда через nginx на Cloud Run. Порт слушаем тот, что даёт
-# Cloud Run через $PORT (nginx.conf.template + envsubst на старте).
 FROM node:20-alpine AS builder
 WORKDIR /app
 COPY package.json package-lock.json ./

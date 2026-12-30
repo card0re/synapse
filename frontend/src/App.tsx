@@ -29,7 +29,6 @@ export default function App() {
 
                     <div className="fixed inset-0 pointer-events-none z-0 bg-slate-50 dark:bg-slate-950" />
 
-                    {/* 👇 ОСНОВНИЙ КОНТЕНТ 👇 */}
                     <div className="relative z-10 flex flex-col min-h-screen">
 
                         <ThemeToggle/>
@@ -44,22 +43,17 @@ export default function App() {
                         />
 
                         <Routes>
-                            {/* Публічні сторінки (без навбару) */}
                             <Route element={<PublicRoute />}>
                                 <Route path="/" element={<Landing />} />
                                 <Route path="/login" element={<Login />} />
                                 <Route path="/register" element={<Register />} />
                             </Route>
 
-                            {/* Сторінки напрямків — поза обома guard'ами: PublicRoute
-                                відкидає авторизованих на /feed, а ці сторінки мають
-                                відкриватися будь-кому, зокрема з пошуку. */}
                             <Route path="/skills" element={<SkillsIndex />} />
                             <Route path="/skills/:slug" element={<SkillCategory />} />
                             <Route path="/terms" element={<Terms />} />
                             <Route path="/privacy" element={<Privacy />} />
 
-                            {/* Захищені сторінки (з нижнім навбаром) */}
                             <Route element={<ProtectedRoute />}>
                                 <Route path="/feed" element={<Feed />} />
                                 <Route path="/profile" element={<Profile />} />

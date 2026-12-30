@@ -85,8 +85,6 @@ func (r *UserRepo) CreateSkill(ctx context.Context, skill *domain.Skill) error {
 }
 
 func (r *UserRepo) GetUserSkills(ctx context.Context, userID string) ([]domain.Skill, error) {
-	// не nil, а порожній слайс: nil маршалиться в JSON як null, і кожен клієнт
-	// мусив би це окремо обробляти
 	skills := make([]domain.Skill, 0)
 	query := `SELECT * FROM skills WHERE user_id = $1 ORDER BY created_at DESC`
 
@@ -179,13 +177,11 @@ func (r *UserRepo) GetAllFeed(ctx context.Context, searchQuery, filterType, city
 }
 
 func (r *UserRepo) SetAuthCode(ctx context.Context, telegramID int64, code string) error {
-	// Код живе 10 хвилин: раніше він не протухав, тож на перебір був необмежений час.
 	res, err := r.db.ExecContext(ctx, "UPDATE users SET auth_code = $1, auth_code_expires_at = NOW() + interval '10 minutes' WHERE telegram_id = $2", code, telegramID)
 	if err != nil {
 		return err
 	}
 
-	// Проверяем, обновилась ли запись
 	rowsAffected, err := res.RowsAffected()
 	if err != nil {
 		return err
@@ -199,8 +195,6 @@ func (r *UserRepo) SetAuthCode(ctx context.Context, telegramID int64, code strin
 }
 
 func (r *UserRepo) VerifyAuthCode(ctx context.Context, code string) (*domain.User, error) {
-	// Два користувачі можуть мати однаковий код, тож беремо рівно один збіг
-	// (GetContext мовчки взяв би перший — чужий акаунт). Протухлі коди не рахуються.
 	var users []domain.User
 	err := r.db.SelectContext(ctx, &users, "SELECT * FROM users WHERE auth_code = $1 AND auth_code_expires_at > NOW() LIMIT 2", code)
 	if err != nil || len(users) != 1 {
@@ -213,14 +207,6 @@ func (r *UserRepo) VerifyAuthCode(ctx context.Context, code string) (*domain.Use
 	return &user, nil
 }
 
-// birth_date свідомо приводиться з тексту: pgx просить для колонки date бінарний
-// формат, а плану «Go string -> date (binary)» у нього немає, тож без ::date
-// кожне збереження дати падало помилкою драйвера (500) і жоден користувач ніколи
-// не міг підтвердити вік. NULLIF для phone_number — як в AdminUpdateUser:
-// порожній рядок це «немає телефону», а не значення, і унікальний індекс
-// users_phone_number_key пускає таке лише в один рядок. COALESCE на username:
-// стрічка читає його в звичайний string, тож один PUT без цього поля клав NULL
-// у базу і далі валив увесь публічний фід помилкою сканування.
 const updateProfileQuery = `
     UPDATE users
     SET username = COALESCE($1, username), phone_number = NULLIF($2, ''), bio = $3, avatar_url = $4, city_id = $5, birth_date = NULLIF($6, '')::date
@@ -289,9 +275,6 @@ func (r *UserRepo) AcceptDeal(ctx context.Context, dealID string) error {
 	return err
 }
 
-// canSpendMinutes — чи дозволено акаунту витрачати хвилини. Підтвердженим
-// вважається реальний Telegram (акаунт створює бот) або підтверджена пошта
-// (код або Google). Це єдиний заслін проти фарму привітальних хвилин.
 func canSpendMinutes(hasTelegram, emailVerified bool) bool {
 	return hasTelegram || emailVerified
 }
@@ -320,11 +303,6 @@ func (r *UserRepo) CreateDeal(ctx context.Context, skillID string, initiatorID s
 		return errors.New("ви вже відправили заявку на цю навичку")
 	}
 
-	// Витрачати хвилини можна лише з підтвердженого акаунта: інакше одна людина
-	// реєструє скільки завгодно акаунтів поштою (кожен з привітальними 120) і
-	// витрачає їх, бо пошта не підтверджується. Telegram-акаунт створює бот —
-	// це вже реальна особа; Google звіряє email_verified. Наявні акаунти
-	// «дідусювані» при додаванні колонки (DEFAULT true), тож нікого не зачіпає.
 	var balance int
 	var hasTelegram, emailVerified bool
 	err = tx.QueryRowxContext(ctx, "SELECT balance_minutes, telegram_id IS NOT NULL, email_verified FROM users WHERE id = $1 FOR UPDATE", initiatorID).Scan(&balance, &hasTelegram, &emailVerified)
@@ -360,7 +338,6 @@ func (r *UserRepo) CompleteDeal(ctx context.Context, dealID string) error {
 
 	var initiatorID, receiverID string
 	var price int
-	// FOR UPDATE — інакше два одночасні завершення платять майстру двічі.
 	err = tx.QueryRowxContext(ctx, "SELECT initiator_id, receiver_id, price FROM deals WHERE id = $1 AND status IN ('accepted', 'disputed') FOR UPDATE", dealID).Scan(&initiatorID, &receiverID, &price)
 	if err != nil {
 		return errors.New("угода не знайдена або ще не прийнята")
@@ -376,7 +353,6 @@ func (r *UserRepo) CompleteDeal(ctx context.Context, dealID string) error {
 		return err
 	}
 
-	// 3. Закриваємо угоду
 	_, err = tx.ExecContext(ctx, "UPDATE deals SET status = 'completed' WHERE id = $1", dealID)
 	if err != nil {
 		return err
@@ -385,8 +361,6 @@ func (r *UserRepo) CompleteDeal(ctx context.Context, dealID string) error {
 	return tx.Commit()
 }
 
-// шлях до файлів беремо зі змінних оточення, щоб на Cloud Run їх можна було
-// змонтувати з Secret Manager у будь-яке місце (локально — просто лежать поруч)
 func credentialsPath() string {
 	if p := os.Getenv("GOOGLE_CREDENTIALS_PATH"); p != "" {
 		return p
@@ -506,7 +480,6 @@ func (r *UserRepo) GetIncomingDeals(ctx context.Context, receiverID string) ([]d
 		SELECT 
 			d.id as deal_id, s.title as skill_title,
 			u.username as initiator_name,
-			-- номер телефону — лише коли урок реально відбувається, а не на кожну заявку
 			CASE WHEN d.status IN ('accepted', 'completed') THEN u.phone_number END as initiator_phone,
 			d.status, d.scheduled_at, d.meeting_url
 		FROM deals d
@@ -538,10 +511,6 @@ func (r *UserRepo) GetOutgoingDeals(ctx context.Context, initiatorID string) ([]
 	return deals, err
 }
 
-// isTerminalDealStatus — з цих станів угода вже нікуди не йде, і гроші по ній
-// вже порахували. Поки виходу звідси не було закрито, учасник друкував хвилини
-// по колу: accepted -> rejected повертає ціну на баланс, rejected -> accepted
-// повертає статус і балансу не чіпає, далі знову rejected — і так нескінченно.
 func isTerminalDealStatus(s string) bool {
 	return s == "completed" || s == "rejected" || s == "cancelled"
 }
@@ -555,9 +524,6 @@ func (r *UserRepo) UpdateDealStatus(ctx context.Context, dealID string, status s
 
 	var initiatorID, receiverID, currentStatus string
 	var price int
-	// FOR UPDATE: без нього два одночасні запити читають той самий статус і
-	// обидва проводять повернення (або виплату) по одній угоді. CreateDeal так
-	// уже робить для рядка користувача.
 	err = tx.QueryRowxContext(ctx, "SELECT initiator_id, receiver_id, status, price FROM deals WHERE id = $1 FOR UPDATE", dealID).Scan(&initiatorID, &receiverID, &currentStatus, &price)
 	if err != nil {
 		return err
@@ -568,8 +534,6 @@ func (r *UserRepo) UpdateDealStatus(ctx context.Context, dealID string, status s
 	}
 
 	if status == "rejected" || status == "cancelled" {
-		// cancel_requested теж повертає хвилини: саме в цьому статусі майстер
-		// підтверджує скасування, і без нього заморожене зависало назавжди.
 		if currentStatus == "pending" || currentStatus == "negotiating" || currentStatus == "accepted" || currentStatus == "disputed" || currentStatus == "cancel_requested" {
 			_, err = tx.ExecContext(ctx, "UPDATE users SET balance_minutes = balance_minutes + $1, frozen_minutes = frozen_minutes - $1 WHERE id = $2", price, initiatorID)
 			if err != nil {
@@ -670,14 +634,10 @@ func (r *UserRepo) VerifyEmailCode(ctx context.Context, email, code string) erro
 }
 
 func (r *UserRepo) LinkEmail(ctx context.Context, userID, email string) error {
-	// Викликається лише з confirmEmailVerification, уже після VerifyEmailCode,
-	// тобто пошта підтверджена кодом — ставимо email_verified, це знімає гейт
-	// на витрату хвилин (див. CreateDeal).
 	_, err := r.db.ExecContext(ctx, "UPDATE users SET email = $1, email_verified = true WHERE id = $2", email, userID)
 	return err
 }
 
-// SetEmailVerified — для Google-входу: провайдер уже звірив email_verified і aud.
 func (r *UserRepo) SetEmailVerified(ctx context.Context, userID string) error {
 	_, err := r.db.ExecContext(ctx, "UPDATE users SET email_verified = true WHERE id = $1", userID)
 	return err
@@ -692,8 +652,6 @@ func (r *UserRepo) GetAllUsers(ctx context.Context) ([]domain.User, error) {
 	var users []domain.User
 
 	query := `
-		-- COALESCE на username: колонка nullable, а поле в домені — звичайний
-		-- string, тож один NULL валив би весь список користувачів у адмінці
 		SELECT
 			id, telegram_id, COALESCE(username, '—') as username, phone_number, email,
 			balance_minutes, frozen_minutes, rating, role,
@@ -709,10 +667,6 @@ func (r *UserRepo) GetAllUsers(ctx context.Context) ([]domain.User, error) {
 func (r *UserRepo) GetAllDealsAdmin(ctx context.Context) ([]domain.AdminDeal, error) {
 	var deals []domain.AdminDeal
 	query := `
-		-- LEFT JOIN, а не JOIN: на deals немає зовнішніх ключів, тож угода з
-		-- видаленою навичкою просто зникала зі списку. Найгірше це для спорів —
-		-- вкладка арбітражу фільтрує цей самий список, і невидиму угоду вже
-		-- нічим не закрити, а хвилини учня лишаються замороженими назавжди.
 		SELECT
 			d.id as deal_id, COALESCE(s.title, 'Навичку видалено') as skill_title,
 			COALESCE(u_init.username, '—') as initiator_name, COALESCE(u_recv.username, '—') as master_name,
@@ -746,8 +700,6 @@ func (r *UserRepo) GetUserReviews(ctx context.Context, userID string) ([]domain.
 func (r *UserRepo) GetAllSkillsAdmin(ctx context.Context) ([]domain.AdminSkill, error) {
 	var skills []domain.AdminSkill
 	query := `
-		-- username у базі nullable, а сканується у звичайний string: один NULL
-		-- і вкладка навичок у адмінці відкривається порожньою без пояснень
 		SELECT s.id, COALESCE(u.username, '—') as username, s.title, s.type, s.price, s.is_active
 		FROM skills s
 		JOIN users u ON s.user_id = u.id
@@ -1090,8 +1042,6 @@ func (r *UserRepo) GetSystemStats(ctx context.Context) (*domain.SystemStats, err
 	query := `
 		SELECT 
 			(SELECT COUNT(*) FROM users) as total_users,
-			-- підпис на дашборді каже «Активні навички», тож і рахуємо активні:
-			-- без WHERE сюди потрапляли вимкнені й видалені модерацією оголошення
 			(SELECT COUNT(*) FROM skills WHERE is_active) as total_skills,
 			(SELECT COUNT(*) FROM deals) as total_deals,
 			(SELECT COUNT(*) FROM deals WHERE status = 'completed') as completed_deals,
@@ -1110,8 +1060,6 @@ func (r *UserRepo) GetLeaderboard(ctx context.Context) ([]domain.LeaderboardUser
 			(SELECT count(*) FROM reviews WHERE target_id = u.id) as reviews_count,
 			(SELECT count(*) FROM deals WHERE receiver_id = u.id AND status = 'completed') as completed_deals
 		FROM users u
-		-- без відгуків рейтинг — це дефолтні 5.00 при реєстрації, і вони
-		-- витісняли з топу тих, у кого є реальні оцінки
 		WHERE (SELECT count(*) FROM reviews WHERE target_id = u.id) > 0
 		ORDER BY u.rating DESC, reviews_count DESC, completed_deals DESC
 		LIMIT 10
@@ -1216,16 +1164,6 @@ func (r *UserRepo) CreateReport(ctx context.Context, reporterID, targetType, tar
 func (r *UserRepo) GetPendingReports(ctx context.Context) ([]domain.Report, error) {
 	var reports []domain.Report
 	query := `
-		-- id::text, а не r.target_id::uuid: reports.target_id — varchar(100) і
-		-- приходить із запиту користувача без перевірки, тож зворотне
-		-- приведення міняло б 42883 на 22P02 на першому ж сміттєвому рядку.
-		-- Без приведення взагалі запит падав завжди: uuid = varchar і
-		-- integer = varchar операторів немає, тобто скарги в адмінці не
-		-- відкривались жодного разу.
-		-- COALESCE зовні CASE обов'язковий: на скаргу про вже видалену навичку
-		-- (адмінка сама дає таку кнопку, а зовнішнього ключа в reports немає)
-		-- підзапит повертає NULL, і сканування в string валить увесь список —
-		-- вкладка скарг після цього назавжди показує «немає нових скарг».
 		SELECT r.*, COALESCE(u.username, 'Видалений користувач') as reporter_name,
 		COALESCE(CASE
 			WHEN r.target_type = 'user' THEN (SELECT username FROM users WHERE id::text = r.target_id)
@@ -1249,7 +1187,6 @@ func (r *UserRepo) ResolveReport(ctx context.Context, reportID string, status st
 
 func (r *UserRepo) GetUpcomingDeals(ctx context.Context) ([]domain.Deal, error) {
 	var deals []domain.Deal
-	// Шукаємо уроки, які почнуться між 55 і 65 хвилинами від зараз
 	query := `
 		SELECT id, skill_id, initiator_id, receiver_id, status, created_at, scheduled_at, meeting_url 
 		FROM deals 
@@ -1266,11 +1203,8 @@ func (r *UserRepo) GetUpcomingDeals(ctx context.Context) ([]domain.Deal, error) 
 func (r *UserRepo) SearchUsers(ctx context.Context, query string, excludeID string) ([]domain.User, error) {
 	var users []domain.User
 
-	// Используем ILIKE для поиска без учета регистра (например, "Иван" найдет "иван")
-	// Знак % означает, что искомый текст может быть в любой части никнейма
 	searchQuery := "%" + query + "%"
 
-	// Запрос, который находит пользователей по имени и игнорирует того, кто ищет
 	q := `SELECT id, username, avatar_url FROM users WHERE username ILIKE $1 AND id != $2 LIMIT 10`
 
 	err := r.db.SelectContext(ctx, &users, q, searchQuery, excludeID)

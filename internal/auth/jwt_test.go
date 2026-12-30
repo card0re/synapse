@@ -35,8 +35,6 @@ func TestGenerateTokenRoundTrip(t *testing.T) {
 	}
 }
 
-// Без секрету краще впасти, ніж підписати токен порожнім ключем:
-// саме хардкодний дефолт колись дозволяв підробити адмінський токен.
 func TestGenerateTokenFailsWithoutSecret(t *testing.T) {
 	t.Setenv("JWT_SECRET_KEY", "")
 	if _, err := GenerateToken("u-1", "user"); err == nil {

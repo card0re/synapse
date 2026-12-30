@@ -66,7 +66,6 @@ const TRUST = [
 
 const reduced = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches
 
-/** Вікно застосунку в герої: заняття з алгебри проходить шлях «заморожено → підтверджено» двічі й зупиняється. */
 function HeroApp() {
     const [step, setStep] = useState(() => (reduced() ? 2 : 0))
     useEffect(() => {
@@ -129,7 +128,6 @@ function HeroApp() {
     )
 }
 
-/** Три способи входу, як на сторінці реєстрації */
 function SignInOptions() {
     return (
         <nav className="lp-signin" aria-label="Способи реєстрації">
@@ -241,7 +239,6 @@ export default function Landing() {
 
                 <section id="faq" className="lp-sec lp-g2" style={{ ["--h" as string]: 2, ["--hm" as string]: 2 }}>
                     <div className="wrap lp-wrap">
-                        {/* Два екрани по три питання: другий починається на своєму екрані */}
                         {[FAQ.slice(0, 3), FAQ.slice(3)].map((group, g) => (
                             <div key={g}>
                                 {g === 0 && <h2>Питання батьків і учнів.</h2>}

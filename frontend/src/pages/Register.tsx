@@ -5,13 +5,12 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Button } from "@/components/ui/button"
 import { GoogleLogin } from '@react-oauth/google'
-import { Eye, EyeOff } from "lucide-react" // Додали іконки
+import { Eye, EyeOff } from "lucide-react"
 import toast from 'react-hot-toast'
 import { API_URL } from "@/lib/api"
 
 export default function Register() {
     const navigate = useNavigate()
-    // ?method= з лендингу відкриває одразу потрібний спосіб
     const [searchParams] = useSearchParams()
     const methodParam = searchParams.get("method")
     const [loginMode, setLoginMode] = useState<'telegram' | 'email' | 'google'>(
@@ -189,7 +188,6 @@ export default function Register() {
                                     </div>
                                     <div className="space-y-2">
                                         <Label htmlFor="password">Пароль</Label>
-                                        {/* 👇 Око для першого пароля 👇 */}
                                         <div className="relative">
                                             <Input id="password" type={showPassword ? "text" : "password"} placeholder="••••••••" value={password} onChange={(e) => setPassword(e.target.value)} required className="h-12 bg-slate-50 dark:bg-slate-800 dark:border-slate-700 dark:text-white pr-10" />
                                             <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 transition-colors">
@@ -199,7 +197,6 @@ export default function Register() {
                                     </div>
                                     <div className="space-y-2">
                                         <Label htmlFor="confirmPassword">Повторіть пароль</Label>
-                                        {/* 👇 Око для підтвердження пароля 👇 */}
                                         <div className="relative">
                                             <Input id="confirmPassword" type={showConfirmPassword ? "text" : "password"} placeholder="••••••••" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} required className="h-12 bg-slate-50 dark:bg-slate-800 dark:border-slate-700 dark:text-white pr-10" />
                                             <button type="button" onClick={() => setShowConfirmPassword(!showConfirmPassword)} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 transition-colors">

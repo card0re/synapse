@@ -33,19 +33,16 @@ export default function Profile() {
     const [reviewFilter, setReviewFilter] = useState<number | null>(null)
     const [, setLoading] = useState(true)
 
-    // ?tab=skills — щоб посилання зі стрічки вело прямо на створення навички:
-    // вкладка «Навички» четверта й на телефоні не влізає в екран.
     const [searchParams] = useSearchParams()
     const initialTab = (['learning', 'mentoring', 'skills', 'achievements', 'settings'] as const)
         .find(t => t === searchParams.get('tab')) ?? 'learning'
     const [activeTab, setActiveTab] = useState<'learning' | 'mentoring' | 'skills' | 'achievements' | 'settings'>(initialTab)
 
-    // Пошта й телефон за замовчуванням приховані: профіль часто показують з екрана
     const [showPersonal, setShowPersonal] = useState(() => {
         try { return localStorage.getItem("profile.showPersonal") === "1" } catch { return false }
     })
     const togglePersonal = () => setShowPersonal(v => {
-        try { localStorage.setItem("profile.showPersonal", v ? "0" : "1") } catch { /* приватне вікно */ }
+        try { localStorage.setItem("profile.showPersonal", v ? "0" : "1") } catch {  }
         return !v
     })
     const shownEmail = (e?: string) => !e ? e : showPersonal ? e : `${e[0]}•••@${e.split("@")[1] ?? ""}`
@@ -100,25 +97,19 @@ export default function Profile() {
     const loadData = async () => {
         if (!myId || !token) { navigate("/login"); return; }
 
-        // Створюємо змінну з заголовком, щоб не дублювати код
         const authHeaders = { "Authorization": `Bearer ${token}` };
 
         try {
             const [uRes, sRes, iRes, oRes, cRes, rRes, aRes] = await Promise.all([
-                // 👇 ТУТ ЗМІНИВ tgId на myId
                 fetch(`${API_URL}/users/profile/${myId}`, { headers: authHeaders }),
                 fetch(`${API_URL}/skills/${myId}`, { headers: authHeaders }),
                 fetch(`${API_URL}/deals/incoming/${myId}`, { headers: authHeaders }),
                 fetch(`${API_URL}/deals/outgoing/${myId}`, { headers: authHeaders }),
-                fetch(`${API_URL}/cities`), // Міста залишаються без токена (вони публічні)
-                // 👇 ТУТ ДОДАВ authHeaders
+                fetch(`${API_URL}/cities`),
                 fetch(`${API_URL}/users/${myId}/reviews`, { headers: authHeaders }),
-                // 👇 ТУТ ДОДАВ authHeaders
                 fetch(`${API_URL}/users/${myId}/achievements`, { headers: authHeaders })
             ]);
 
-            // Токен прострочений/недійсний (напр. після ротації секрету на сервері) —
-            // без цього сторінка мовчки рендериться пустою, і виглядає так, ніби "не завантажується"
             if (uRes.status === 401) {
                 localStorage.removeItem("token");
                 localStorage.removeItem("userId");
@@ -210,19 +201,9 @@ export default function Profile() {
         else { toast.error("Помилка створення оголошення"); }
     }
 
-    // Бекенд перезаписує профіль цілком: чого немає в тілі — те стає NULL.
-    // Через це кожне збереження профілю стирало телефон (ключ звався phone, а
-    // не phone_number) і дату народження, якої у формі немає взагалі.
-    const profilePayload = (overrides: Record<string, unknown> = {}) => ({
-        username: editForm.username,
-        phone_number: editForm.phone,
-        bio: editForm.bio,
-        avatar_url: editForm.avatar_url,
-        city_id: Number(editForm.city_id) || null,
-        // бекенд віддає дату як RFC3339 ("1983-12-21T00:00:00Z") — повертаємо її
-        // у тому вигляді, який чекає колонка date
-        birth_date: user?.birth_date?.slice(0, 10) ?? null,
-        ...overrides,
+    const saveProfile = (profile: Record<string, unknown>) => fetch(`${API_URL}/users/profile/${myId}`, {
+        method: "PUT", headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` },
+        body: JSON.stringify(profile)
     })
 
     const handleSaveBirthDate = async () => {
@@ -231,12 +212,10 @@ export default function Profile() {
         const age14 = new Date(born.getFullYear() + 14, born.getMonth(), born.getDate());
         if (age14 > new Date()) return toast.error("Вам має бути більше 14 років для створення оголошень");
 
-        const payload = profilePayload({ birth_date: birthDate })
-        const res = await fetch(`${API_URL}/users/profile/${myId}`, {
-            method: "PUT", headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` },
-            body: JSON.stringify(payload)
-        });
-        if (res.ok) { toast.success("Дату народження збережено!"); setIsAgeModalOpen(false); loadData(); }
+        if (!user) return;
+        const { username, phone_number, bio, avatar_url, city_id } = user;
+        const res = await saveProfile({ username, phone_number, bio, avatar_url, city_id, birth_date: birthDate });
+        if (res.ok) { toast.success("Дату народження збережено!"); setIsAgeModalOpen(false); setUser({ ...user, birth_date: birthDate }); }
         else { toast.error("Не вдалося зберегти дату"); }
     }
 
@@ -254,10 +233,13 @@ export default function Profile() {
 
     const handleUpdateProfile = async (e: React.FormEvent) => {
         e.preventDefault();
-        const payload = profilePayload()
-        const res = await fetch(`${API_URL}/users/profile/${myId}`, {
-            method: "PUT", headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` },
-            body: JSON.stringify(payload)
+        const res = await saveProfile({
+            username: editForm.username,
+            phone_number: editForm.phone,
+            bio: editForm.bio,
+            avatar_url: editForm.avatar_url,
+            city_id: Number(editForm.city_id) || null,
+            birth_date: user?.birth_date?.slice(0, 10) ?? null,
         });
         if (res.ok) { toast.success("Профіль оновлено!"); loadData(); setIsEditingProfile(false); }
         else { toast.error("Не вдалося зберегти профіль"); }
@@ -286,7 +268,7 @@ export default function Profile() {
         try {
             const res = await fetch(`${API_URL}/users/${myId}/telegram-link`, {
                 method: "POST",
-                headers: { "Authorization": `Bearer ${token}` } // ВОТ ЭТОГО НЕ ХВАТАЛО!
+                headers: { "Authorization": `Bearer ${token}` }
             })
             if (res.ok) {
                 const data = await res.json()
@@ -305,11 +287,24 @@ export default function Profile() {
         else { toast.error("Помилка відправки відгуку") }
     }
 
-    const handleImageUpload = (file: File) => {
+    const handleImageUpload = async (file: File) => {
         if (!file.type.startsWith("image/")) return toast.error("Будь ласка, завантажте лише зображення!")
-        const reader = new FileReader();
-        reader.onloadend = () => setEditForm(prev => ({ ...prev, avatar_url: reader.result as string }));
-        reader.readAsDataURL(file)
+        try {
+            const img = await createImageBitmap(file)
+            const scale = Math.min(1, 256 / Math.max(img.width, img.height))
+            const canvas = document.createElement("canvas")
+            canvas.width = Math.max(1, Math.round(img.width * scale))
+            canvas.height = Math.max(1, Math.round(img.height * scale))
+            const ctx = canvas.getContext("2d")!
+            ctx.fillStyle = "#fff"
+            ctx.fillRect(0, 0, canvas.width, canvas.height)
+            ctx.imageSmoothingQuality = "high"
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
+            const avatar_url = canvas.toDataURL("image/jpeg", 0.85)
+            setEditForm(prev => ({ ...prev, avatar_url }))
+        } catch {
+            toast.error("Не вдалося відкрити це фото. Спробуйте JPG або PNG.")
+        }
     }
 
     const handleDrop = (e: React.DragEvent) => { e.preventDefault(); const file = e.dataTransfer.files?.[0]; if (file) handleImageUpload(file) }
@@ -320,7 +315,6 @@ export default function Profile() {
         return new Date(dateString).toLocaleString("uk-UA", { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
     }
 
-    // Те саме правило, що й canSpendMinutes на бекенді: підтверджена пошта або Telegram
     const isVerified = Boolean(user?.email_verified || user?.telegram_id)
 
     const reviewCounts = { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 }
@@ -332,19 +326,15 @@ export default function Profile() {
     const unlockedAchievements = achievements.filter(a => a.is_unlocked);
     const progressPercent = achievements.length > 0 ? Math.round((unlockedAchievements.length / achievements.length) * 100) : 0;
 
-    // Виходу з акаунта в застосунку не було зовсім: токен видалявся лише
-    // обробником 401. Чистимо всі ключі, які ставить логін.
     const handleLogout = () => {
         for (const k of ["token", "userId", "role", "tgId"]) localStorage.removeItem(k)
         toast.success("Ви вийшли з акаунта")
-        // повне перезавантаження, а не SPA-перехід: інакше WebSocket лишається відкритим під старим токеном
         window.location.href = "/"
     }
 
     return (
         <div className="min-h-[calc(100vh-64px)] bg-transparent p-4 md:p-8 relative z-10">
 
-            {/* МОДАЛКИ */}
             {isAchievementInfoModalOpen && (
                 <div
                     className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 animate-in fade-in">
@@ -453,7 +443,6 @@ export default function Profile() {
                                 alt=""
                                 className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl object-cover bg-slate-100 dark:bg-slate-800 shrink-0"/>
                             <div className="min-w-0">
-                                {/* довгий нік без пробілів інакше вилазив за край екрана */}
                                 <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-slate-950 dark:text-white break-all">{user?.username}</h1>
                                 <p className="mt-1 text-sm text-slate-500 dark:text-slate-400 flex flex-wrap items-center gap-x-4 gap-y-1">
                                     <span className="inline-flex items-center gap-1 text-slate-700 dark:text-slate-300">
@@ -879,7 +868,6 @@ export default function Profile() {
                         </Card>
                     )}
 
-                    {/* НАЛАШТУВАННЯ */}
                     {activeTab === 'settings' && (
                         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
                             <Card className="border-none shadow-sm bg-white dark:bg-slate-900">
@@ -1005,12 +993,10 @@ export default function Profile() {
                                     </Card>
                                 )}
 
-                                {/* ІНТЕГРАЦІЇ */}
                                 <Card className="border-none shadow-sm bg-white dark:bg-slate-900">
                                     <CardHeader><CardTitle className="text-slate-800 dark:text-slate-200">Інтеграції та
                                         Безпека</CardTitle></CardHeader>
                                     <CardContent className="space-y-4">
-                                        {/* TELEGRAM */}
                                         {!user?.telegram_id ? (
                                             <div
                                                 className="p-4 bg-blue-50 dark:bg-blue-900/10 rounded-xl border border-blue-100 dark:border-blue-900/30">
@@ -1041,7 +1027,6 @@ export default function Profile() {
                                             </div>
                                         )}
 
-                                        {/* ПІДТВЕРДЖЕННЯ ВІКУ */}
                                         {!user?.birth_date ? (
                                             <div
                                                 className="p-4 bg-amber-50 dark:bg-amber-900/10 rounded-xl border border-amber-200 dark:border-amber-900/30">

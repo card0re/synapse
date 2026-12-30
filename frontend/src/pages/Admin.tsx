@@ -62,7 +62,6 @@ export default function Admin() {
                 fetch(`${API_URL}/admin/stats`, { headers: { "Authorization": `Bearer ${token}` } }),
                 fetch(`${API_URL}/admin/deals`, { headers: { "Authorization": `Bearer ${token}` } }),
                 fetch(`${API_URL}/admin/skills`, { headers: { "Authorization": `Bearer ${token}` } }),
-                // /admin/news, а не /news: той віддає лише п'ять найсвіжіших і домішує особисті
                 fetch(`${API_URL}/admin/news`, { headers: { "Authorization": `Bearer ${token}` } }),
                 fetch(`${API_URL}/admin/reports`, { headers: { "Authorization": `Bearer ${token}` } })
             ])
@@ -88,7 +87,6 @@ export default function Admin() {
 
     const handleSaveDeal = async (e: React.FormEvent) => {
         e.preventDefault(); if (!editingDeal) return;
-        // через загальний ендпоінт 'cancelled' — це лише ЗАПИТ на скасування, хвилини учня лишаються замороженими
         const res = editingDeal.status === 'cancelled'
             ? await fetch(`${API_URL}/admin/deals/${editingDeal.id}/cancel`, {
                 method: "PUT", headers: { "Authorization": `Bearer ${token}` }
@@ -144,7 +142,6 @@ export default function Admin() {
     }) }
     const cancelDeal = (id: string) => { confirmAction("Примусово скасувати угоду?", async () => {
         const res = await fetch(`${API_URL}/admin/deals/${id}/cancel`, { method: "PUT", headers: { "Authorization": `Bearer ${token}` } })
-        // бекенд відмовляє, напр. для вже закритої угоди — показуємо його причину, а не загальне "Помилка"
         if (!res.ok) { const d = await res.json().catch(() => ({})); toast.error(d.error || "Не вдалося скасувати угоду"); return }
         toast.success("Угоду скасовано"); loadData()
     }) }
@@ -187,9 +184,6 @@ export default function Admin() {
                                     <div><Label>Баланс (хв)</Label><Input type="number" value={editingUser.balance_minutes} onChange={e => setEditingUser({...editingUser, balance_minutes: Number(e.target.value)})} className="dark:bg-slate-800 dark:text-white dark:border-slate-700"/></div>
                                     <div><Label>Рейтинг</Label><Input type="number" step="0.1" value={editingUser.rating || 5} onChange={e => setEditingUser({...editingUser, rating: Number(e.target.value)})} className="dark:bg-slate-800 dark:text-white dark:border-slate-700"/></div>
                                 </div>
-                                {/* Вибір ролі прибрано: адміністратор у системі один і
-                                    визначається поштою на сервері, тож перемикач нічого
-                                    не давав — лише обіцяв доступ, якого не буде. */}
                                 <div className="text-xs text-slate-500 dark:text-slate-400">
                                     Адміністратор один і задається поштою на сервері — роль тут не змінюється.
                                 </div>
@@ -518,7 +512,6 @@ export default function Admin() {
                     </Card>
                 )}
 
-                {/* 5. СКАРГИ */}
                 {activeTab === 'reports' && (
                     <Card className="border-none shadow-sm bg-white dark:bg-slate-900 animate-in fade-in">
                         <CardHeader><CardTitle className="text-slate-800 dark:text-slate-200">Скарги на розгляд</CardTitle></CardHeader>
@@ -561,7 +554,6 @@ export default function Admin() {
                     </Card>
                 )}
 
-                {/* 5.5 АРБІТРАЖ */}
                 {activeTab === 'arbitration' && (
                     <Card className="border-none shadow-sm bg-white dark:bg-slate-900 animate-in fade-in">
                         <CardHeader><CardTitle className="text-slate-800 dark:text-slate-200">Арбітраж (Спірні угоди)</CardTitle></CardHeader>
@@ -597,7 +589,6 @@ export default function Admin() {
                     </Card>
                 )}
 
-                {/* 6. НОВИНИ */}
                 {activeTab === 'news' && (
                     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 animate-in fade-in">
                         <Card className="lg:col-span-1 border-none shadow-sm bg-white dark:bg-slate-900 h-fit">

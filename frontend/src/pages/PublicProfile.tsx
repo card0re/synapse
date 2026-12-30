@@ -43,7 +43,6 @@ export default function PublicProfile() {
     }
 
     useEffect(() => {
-        // 👇 ИСПРАВЛЕНИЕ: Добавлен заголовок Authorization ко всем запросам
         const headers = { "Authorization": `Bearer ${token}` };
 
         Promise.all([
@@ -66,7 +65,6 @@ export default function PublicProfile() {
             })
 
         if (myId && token) {
-            // власний баланс — лише з owner-guarded /profile: публічний ендпоінт гаманець не віддає
             fetch(`${API_URL}/users/profile/${myId}`, {
                 headers: { "Authorization": `Bearer ${token}` }
             })

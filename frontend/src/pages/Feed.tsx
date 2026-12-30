@@ -24,8 +24,6 @@ export default function Feed() {
 
     const [visibleCount, setVisibleCount] = useState(10)
     const [myBalance, setMyBalance] = useState<number | null>(null)
-    // null = ще не знаємо. Головна дія новачка — виставити свою навичку — була
-    // схована в четвертій вкладці профілю, тому підказуємо прямо у стрічці.
     const [mySkillCount, setMySkillCount] = useState<number | null>(null)
 
     const [activeTab, setActiveTab] = useState<'all' | 'matches'>('all')
@@ -42,7 +40,6 @@ export default function Feed() {
 
     const [reportData, setReportData] = useState<{type: 'user'|'skill'|'deal', id: string} | null>(null)
 
-    // Стейт для модального вікна підтвердження відгуку
     const [dealConfirm, setDealConfirm] = useState<{skillId: string, price: number} | null>(null)
 
     const navigate = useNavigate()
@@ -84,13 +81,9 @@ export default function Feed() {
             const res = await fetch(`${API_URL}/skills/${myId}`)
             if (!res.ok) return
             const data = await res.json()
-            // /skills/:id віддає {"skills": [...]}, а не масив — інакше підказка
-            // показувалась би й тим, у кого навички вже є
-            // при нулі навичок Go віддає {"skills": null}, тому null тут — це 0,
-            // а не «невідомо» (помилки вже відсіяні перевіркою res.ok вище)
             const list = Array.isArray(data) ? data : (data?.skills ?? [])
             setMySkillCount(Array.isArray(list) ? list.length : 0)
-        } catch (e) { /* підказка не критична — просто не показуємо */ }
+        } catch (e) {  }
     }
 
     const fetchCities = async () => {
@@ -101,7 +94,6 @@ export default function Feed() {
         } catch (e) { console.error(e) }
     }
 
-    // фільтри приходять аргументом, бо скидання має запитати стрічку до того, як React застосує новий стейт
     const loadFeed = async (f = { search, filterType, cityId, minPrice, maxPrice, minRating }) => {
         setLoading(true)
         try {
@@ -154,7 +146,6 @@ export default function Feed() {
         return `${age} років`;
     }
 
-    // Логіка перевірки балансу та виклику модалки
     const handleCreateDealClick = (skillId: string, price: number) => {
         if (myBalance !== null && myBalance < price) {
             toast.error("Недостатньо хвилин на балансі!");
@@ -163,7 +154,6 @@ export default function Feed() {
         setDealConfirm({ skillId, price });
     }
 
-    // Виконання запиту після підтвердження
     const executeDeal = async () => {
         if (!dealConfirm) return;
 
@@ -254,7 +244,6 @@ export default function Feed() {
 
     return (
         <div className="min-h-screen bg-transparent pb-28">
-            {/* ХЕДЕР */}
             <div
                 className="bg-slate-50 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 sticky top-0 z-30">
                 <div className="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between">
@@ -272,8 +261,6 @@ export default function Feed() {
 
             <div className="max-w-5xl mx-auto px-4 py-6">
 
-                {/* ПЕРШИЙ КРОК: без власної навички неможливо заробити хвилини,
-                    а форма створення схована в четвертій вкладці профілю. */}
                 {mySkillCount === 0 && (
                     <div className="mb-6 rounded-2xl border border-indigo-200 dark:border-indigo-900/50 bg-indigo-50 dark:bg-indigo-950/40 p-5 sm:p-6">
                         <div className="flex flex-col sm:flex-row sm:items-center gap-4">
@@ -298,7 +285,6 @@ export default function Feed() {
                     </div>
                 )}
 
-                {/* ПОШУК І ФІЛЬТРИ */}
                 <div className="mb-6 space-y-3 relative z-20">
                     <div className="flex flex-col sm:flex-row gap-3">
                         <div className="relative flex-grow group">
@@ -322,7 +308,6 @@ export default function Feed() {
                         </Button>
                     </div>
 
-                    {/* НОВИЙ ПРЕМІАЛЬНИЙ БЛОК ФІЛЬТРІВ */}
                     {showFilters && (
                         <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-2xl border border-slate-200/50 dark:border-slate-700/50 shadow-2xl rounded-3xl p-6 mb-8 mt-2 animate-in slide-in-from-top-4 fade-in duration-300">
                             <div className="flex items-center justify-between mb-6">
@@ -332,7 +317,6 @@ export default function Feed() {
                             </div>
 
                             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-                                {/* Локація */}
                                 <div className="space-y-3">
                                     <label className="text-xs font-black text-slate-400 flex items-center gap-1.5"><MapPin className="w-3 h-3"/> Локація</label>
                                     <div className="relative group">
@@ -344,7 +328,6 @@ export default function Feed() {
                                     </div>
                                 </div>
 
-                                {/* Тип */}
                                 <div className="space-y-3">
                                     <label className="text-xs font-black text-slate-400 ">Хто потрібен?</label>
                                     <div className="flex bg-slate-100/50 dark:bg-slate-800/50 p-1 rounded-2xl">
@@ -354,7 +337,6 @@ export default function Feed() {
                                     </div>
                                 </div>
 
-                                {/* Рейтинг */}
                                 <div className="space-y-3">
                                     <label className="text-xs font-black text-slate-400 ">★ Рейтинг від</label>
                                     <div className="flex bg-slate-100/50 dark:bg-slate-800/50 p-1 rounded-2xl">
@@ -367,7 +349,6 @@ export default function Feed() {
                                     </div>
                                 </div>
 
-                                {/* Ціна */}
                                 <div className="space-y-3">
                                     <label className="text-xs font-black text-slate-400 flex items-center gap-1.5"><Wallet className="w-3 h-3"/> Вартість (Хв)</label>
                                     <div className="flex items-center gap-2">
@@ -390,7 +371,6 @@ export default function Feed() {
                     )}
                 </div>
 
-                {/* ВКЛАДКИ */}
                 <div className="flex bg-white/50 dark:bg-slate-900/50 backdrop-blur-md rounded-2xl p-1.5 w-full sm:w-max mb-8 relative z-10 border border-slate-200/50 dark:border-slate-700/50">
                     <button onClick={() => setActiveTab('all')} className={`flex-1 flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl text-sm font-bold transition-all duration-300 ${activeTab === 'all' ? 'bg-white dark:bg-slate-800 shadow-sm text-indigo-600 dark:text-indigo-400' : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'}`}>
                         Всі оголошення
@@ -402,7 +382,6 @@ export default function Feed() {
                     )}
                 </div>
 
-                {/* СІТКА ОГОЛОШЕНЬ */}
                 <div className="relative z-10">
                     {activeTab === 'all' ? (
                         loading ? (
@@ -426,8 +405,6 @@ export default function Feed() {
                                             Платформа молода — оголошень ще немає. Виставиш своє першим, і учні
                                             звернуться саме до тебе.
                                         </p>
-                                        {/* кнопка лише якщо підказки вище немає — інакше два
-                                            однакові заклики на одному екрані */}
                                         {mySkillCount !== 0 && (
                                             <Link to="/profile?tab=skills">
                                                 <Button className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold h-11 px-6">
@@ -479,7 +456,6 @@ export default function Feed() {
                     )}
                 </div>
 
-                {/* МОДАЛКА ПІДТВЕРДЖЕННЯ ВІДГУКУ */}
                 {dealConfirm && (
                     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 animate-in fade-in">
                         <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl border border-slate-200 dark:border-slate-800 animate-in zoom-in-95">

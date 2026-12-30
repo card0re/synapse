@@ -1,13 +1,9 @@
 #!/usr/bin/env bash
-# Відвідуваність synapse.tel з логів Cloud Run. Без GA, без реєстрацій, безкоштовно.
-# Використання:  bash scripts/traffic.sh [днів]   (за замовчуванням 7)
 set -euo pipefail
 
 DAYS="${1:-7}"
 PROJECT="project-8aff5131-25d9-4667-85c"
 
-# Сканери шлють звичайний user-agent, тому фільтруємо за шляхом: лишаємо
-# тільки реальні маршрути застосунку. Все інше (/.env, /wp-admin, ...) — шум.
 REAL='^/(login|register|terms|privacy|feed|profile|chat|admin|leaderboard|premium|logo[.]png|robots[.]txt|sitemap[.]xml)?$|^/(chat|user|assets)/'
 BOTS='bot|crawler|spider|curl|HeadlessChrome|python-requests|Go-http-client|masscan|zgrab'
 
@@ -19,7 +15,6 @@ gcloud logging read \
   --project="$PROJECT" --limit=5000 --freshness="${DAYS}d" \
   --format="value(httpRequest.remoteIp,httpRequest.requestUrl,httpRequest.referer,httpRequest.userAgent)" > "$TMP"
 
-# нормалізуємо шлях у 5-ту колонку, далі лишаємо справжні сторінки без ботів
 awk -F'\t' '{p=$2; sub(/^https?:\/\/[^\/]*/,"",p); sub(/\?.*$/,"",p); print $0 "\t" p}' "$TMP" \
   | grep -viE "$BOTS" | awk -F'\t' -v re="$REAL" '$5 ~ re' > "$LIVE"
 

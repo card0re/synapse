@@ -6,8 +6,6 @@ import (
 	"time"
 )
 
-// /users/public/:id відповідає без авторизації, тож PublicView — єдине, що
-// стоїть між базою і будь-ким, хто перебирає UUID.
 func TestPublicViewDropsPersonalData(t *testing.T) {
 	tgID := int64(12345)
 	phone, email, birth := "+380000000000", "someone@example.com", "1990-01-01"
@@ -37,9 +35,6 @@ func TestPublicViewDropsPersonalData(t *testing.T) {
 		}
 	}
 
-	// Гаманець більше не публічний: user_id кожного автора лежить у відкритій
-	// стрічці, тож по ньому читався чужий баланс. Свій фронт бере з
-	// /users/profile/:id, який за UserOwnershipMiddleware.
 	if pub.BalanceMinutes != 0 || pub.FrozenMinutes != 0 || pub.MentoredMinutes != 0 || pub.LearnedMinutes != 0 {
 		t.Error("PublicView лишив хвилини у відкритій відповіді")
 	}
@@ -47,9 +42,6 @@ func TestPublicViewDropsPersonalData(t *testing.T) {
 		t.Error("PublicView лишив статус бана у відкритій відповіді")
 	}
 
-	// Роль прав не дає — їх виводить auth.EffectiveRole із підтвердженої
-	// пошти. Але у відкритому профілі вона показувала, який акаунт позначено
-	// адміністратором, тобто кого саме має сенс атакувати.
 	if pub.Role != "" {
 		t.Errorf("PublicView лишив роль %q — це вказівка на акаунт адміна", pub.Role)
 	}
@@ -58,7 +50,6 @@ func TestPublicViewDropsPersonalData(t *testing.T) {
 		t.Error("PublicView зрізав публічні поля, які потрібні фронту")
 	}
 
-	// Оригінал не мутується — метод на значенні, а не на вказівнику.
 	if u.Email == nil {
 		t.Error("PublicView зіпсував оригінальну структуру")
 	}
@@ -71,7 +62,6 @@ func TestPublicViewDropsPersonalData(t *testing.T) {
 	if err := json.Unmarshal(blob, &out); err != nil {
 		t.Fatal(err)
 	}
-	// password_hash має json:"-", але це легко загубити при редагуванні структури.
 	if _, leaked := out["password_hash"]; leaked {
 		t.Error("password_hash потрапив у JSON")
 	}
@@ -92,7 +82,6 @@ func isNilPtr(v any) bool {
 	return false
 }
 
-// Стрічка публічна, тож у JSON має їхати вік, а не дата народження.
 func TestFeedItemHidesBirthDate(t *testing.T) {
 	born := time.Now().AddDate(-30, 0, -1).Format(time.DateOnly)
 	blob, err := json.Marshal(FeedItem{SkillID: "s-1", BirthDate: &born})
@@ -117,7 +106,7 @@ func TestFeedItemHidesBirthDate(t *testing.T) {
 
 func TestFeedItemAge(t *testing.T) {
 	ptr := func(s string) *string { return &s }
-	almost30 := time.Now().AddDate(-30, 0, 1).Format(time.DateOnly) // день народження завтра
+	almost30 := time.Now().AddDate(-30, 0, 1).Format(time.DateOnly)
 	exactly30 := time.Now().AddDate(-30, 0, 0).Format(time.DateOnly)
 
 	cases := []struct {

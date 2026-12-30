@@ -7,13 +7,11 @@ const ink = {
     500: '#737885', 600: '#596070', 700: '#3d424d', 800: '#262a33', 900: '#1c1f26', 950: '#15181f',
 }
 
-// Охра: рейтинг, «сейф», попередження. Приглушена, як олівцева позначка на полях
 const ochre = {
     50: '#f7f4ec', 100: '#efe8d6', 200: '#e2d5b3', 300: '#d3bd85', 400: '#c9a04a',
     500: '#b8862a', 600: '#976c1d', 700: '#7a5618', 800: '#5f4315', 900: '#3d2c10', 950: '#241a09',
 }
 
-/** @type {import('tailwindcss').Config} */
 export default {
     darkMode: ["class"],
     content: [
@@ -23,14 +21,10 @@ export default {
     theme: {
         extend: {
             fontFamily: {
-                // Geist Variable з @fontsource: кирилиця локально, без Google Fonts
                 sans: ['"Geist Variable"', 'ui-sans-serif', 'system-ui', 'sans-serif'],
                 display: ['"Geist Variable"', 'ui-sans-serif', 'system-ui', 'sans-serif'],
             },
             colors: {
-                // Палітра шкільного зошита: папір, чорнило, синя кулькова ручка.
-                // indigo/violet/purple перевизначені тут, щоб усі сторінки застосунку
-                // перейшли на неї без правок сотень класів.
                 slate: ink,
                 indigo: pen, violet: pen, purple: pen,
                 amber: ochre, yellow: ochre, orange: ochre,
@@ -68,9 +62,7 @@ export default {
                     foreground: "hsl(var(--card-foreground))",
                 },
             },
-            // Один набір ваг: 400 текст, 500 підписи й кнопки, 600 заголовки
             fontWeight: { bold: '600', extrabold: '600', black: '600' },
-            // Площини розділяє тонка лінія, а не тінь чи розмиття
             boxShadow: { sm: 'none', DEFAULT: 'none', md: 'none', lg: 'none', xl: 'none', '2xl': 'none', inner: 'none' },
             backdropBlur: { none: '0', sm: '0', DEFAULT: '0', md: '0', lg: '0', xl: '0', '2xl': '0', '3xl': '0' },
             borderRadius: {

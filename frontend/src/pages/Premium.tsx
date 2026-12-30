@@ -14,7 +14,6 @@ export default function Premium() {
 
     return (
         <div className="min-h-[calc(100vh-64px)] bg-transparent p-4 md:p-8 font-sans transition-colors duration-300 relative flex flex-col items-center z-10">
-            {/* bg-transparent дозволяє глобальному фону з App.tsx просвічуватися */}
 
             <div className="w-full max-w-5xl space-y-8">
 
@@ -34,10 +33,8 @@ export default function Premium() {
                     </p>
                 </div>
 
-                {/* 👇 СІТКА З ВИРІВНЮВАННЯМ 👇 */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-4xl mx-auto items-stretch pt-4">
 
-                    {/* БАЗОВИЙ ТАРИФ */}
                     <div className="flex flex-col rounded-3xl border border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl shadow-lg p-8 hover:shadow-xl transition-all h-full">
                         <div className="text-center pb-8">
                             <h2 className="text-2xl font-black text-slate-800 dark:text-slate-200">Стандарт</h2>
@@ -64,7 +61,6 @@ export default function Premium() {
                         </div>
                     </div>
 
-                    {/* PRO ТАРИФ */}
                     <div className="flex flex-col relative rounded-3xl border-2 border-amber-400 dark:border-amber-500/50 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl shadow-2xl shadow-amber-500/10 p-8 h-full">
                         <div className="absolute -top-4 left-1/2 -translate-x-1/2 z-10">
                                 <span className="bg-slate-950 text-white text-[13px] font-medium py-2 px-5 rounded-full flex items-center gap-1.5 whitespace-nowrap border-2 border-white dark:border-slate-900">
@@ -103,7 +99,6 @@ export default function Premium() {
 
                 </div>
 
-                {/* ПРИМІТКА ЗНИЗУ */}
                 <div className="mt-16 border border-slate-200 dark:border-slate-800 bg-white/50 dark:bg-slate-900/50 backdrop-blur-md rounded-3xl p-6 flex flex-col md:flex-row items-center justify-between gap-6 shadow-sm">
                     <div className="flex items-center gap-4 text-slate-600 dark:text-slate-400 max-w-2xl text-center md:text-left">
                         <Info size={32} className="shrink-0 text-indigo-500" />

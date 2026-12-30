@@ -13,11 +13,6 @@ import (
 	"github.com/golang-jwt/jwt/v5"
 )
 
-// Перевіряємо справжню таблицю маршрутів, а не окремий middleware: саме тут
-// колись загубилась перевірка власника на /users/profile/:userId і на угодах.
-// Стаб віддає лише те, що потрібно охороні (користувача, угоду, оголошення);
-// усе інше в ньому не визначене, тож дорога до самої ручки падає з паніки — і
-// це теж сигнал, що маршрут лишився без перевірки.
 func TestOwnedRoutesRejectOtherUsers(t *testing.T) {
 	t.Setenv("JWT_SECRET_KEY", testSecret)
 
@@ -57,7 +52,6 @@ func TestOwnedRoutesRejectOtherUsers(t *testing.T) {
 	}
 }
 
-// Адмінські ручки не повинні відкриватись звичайному користувачу.
 func TestAdminRoutesRejectPlainUser(t *testing.T) {
 	t.Setenv("JWT_SECRET_KEY", testSecret)
 
@@ -83,16 +77,10 @@ func TestAdminRoutesRejectPlainUser(t *testing.T) {
 	}
 }
 
-// Угода і оголошення адресуються звичайним UUID, який видно і в стрічці, і в
-// чаті. Поки перевірки не було, будь-який залогінений користувач міг завершити
-// чужий урок (а разом із ним і переказати хвилини) або видалити чуже оголошення.
 type stubUseCase struct {
 	domain.UserUseCase
 }
 
-// RejectBanned читає користувача на кожному захищеному маршруті, тож без цього
-// стаба будь-який із них падає ще до ручки. Повертаємо незабаненого з тим самим
-// ID, який прийшов у токені.
 func (stubUseCase) GetUserByID(_ context.Context, id string) (*domain.User, error) {
 	return &domain.User{ID: id}, nil
 }

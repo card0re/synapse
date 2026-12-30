@@ -9,7 +9,6 @@ export default function SkillCategory() {
     const { slug } = useParams()
     const skill = bySlug(slug)
 
-    // null = ще вантажиться; failed = запит не вдався (тоді число не вигадуємо)
     const [count, setCount] = useState<number | null>(null)
     const [failed, setFailed] = useState(false)
 
@@ -64,7 +63,6 @@ export default function SkillCategory() {
                     <h1 className="text-3xl md:text-4xl font-extrabold tracking-tight leading-tight">{skill.h1}</h1>
                     <p className="text-lg text-slate-600 dark:text-slate-400 leading-relaxed">{skill.intro}</p>
 
-                    {/* Честное состояние: якщо менторів немає — так і написано */}
                     <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
                         {failed ? (
                             <p className="text-slate-700 dark:text-slate-200">

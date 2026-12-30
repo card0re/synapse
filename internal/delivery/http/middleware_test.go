@@ -26,9 +26,6 @@ func sign(t *testing.T, method jwt.SigningMethod, key any, claims jwt.MapClaims)
 	return s
 }
 
-// Три маршрути називають параметр з ID по-різному (:id, :userId, :user_id).
-// Поки перевірка була прибита до "id", половина з них лишалась без охорони —
-// будь-який залогінений користувач редагував чужий профіль.
 func TestUserOwnershipMiddleware(t *testing.T) {
 	cases := []struct {
 		name       string
@@ -42,7 +39,6 @@ func TestUserOwnershipMiddleware(t *testing.T) {
 	}{
 		{"власник проходить", "id", "/users/:id", "/users/u-1", "u-1", "user", "", http.StatusOK},
 		{"чужий акаунт — 403", "id", "/users/:id", "/users/u-2", "u-1", "user", "", http.StatusForbidden},
-		// адміном робить пошта, а не роль: роль без неї обходу не дає
 		{"адмін проходить скрізь", "id", "/users/:id", "/users/u-2", "u-1", "admin", "owner@example.com", http.StatusOK},
 		{"роль admin без пошти — 403", "id", "/users/:id", "/users/u-2", "u-1", "admin", "", http.StatusForbidden},
 		{"параметр :userId теж охороняється", "userId", "/users/profile/:userId", "/users/profile/u-2", "u-1", "user", "", http.StatusForbidden},
@@ -73,8 +69,6 @@ func TestUserOwnershipMiddleware(t *testing.T) {
 	}
 }
 
-// Алгоритмічна плутанина: якщо не звіряти метод підпису, токен, підписаний
-// "none" або іншим алгоритмом, приймається як валідний.
 func TestAuthMiddlewareRejectsBadTokens(t *testing.T) {
 	t.Setenv("JWT_SECRET_KEY", testSecret)
 	valid := jwt.MapClaims{"user_id": "u-1", "role": "user", "exp": time.Now().Add(time.Hour).Unix()}
@@ -123,9 +117,6 @@ func (s adminStub) GetUserByID(context.Context, string) (*domain.User, error) {
 	return s.user, nil
 }
 
-// Адміністратор рівно один, і визначає його пошта. Роль у токені сама по собі
-// більше нічого не відкриває: інакше адмінку діставав би кожен, кому колонку
-// users.role виставив інший адмін або хто дописав її прямо в базі.
 func TestRequireAdminBindsToOneEmail(t *testing.T) {
 	t.Setenv("JWT_SECRET_KEY", testSecret)
 	t.Setenv("ADMIN_EMAIL", "owner@example.com")
@@ -171,8 +162,6 @@ func TestRequireAdminBindsToOneEmail(t *testing.T) {
 	}
 }
 
-// Адмін обходить перевірку власника акаунта, тож роль без пошти не повинна
-// давати і цього обходу — інакше старий токен так і редагував би чужі профілі.
 func TestOwnershipBypassNeedsTheAdminEmail(t *testing.T) {
 	t.Setenv("JWT_SECRET_KEY", testSecret)
 	t.Setenv("ADMIN_EMAIL", "owner@example.com")
@@ -201,8 +190,6 @@ func TestOwnershipBypassNeedsTheAdminEmail(t *testing.T) {
 	}
 }
 
-// Зайва кома в CORS_ORIGINS давала порожній origin, на якому gin-contrib/cors
-// панікує при старті й забирає з собою весь сервіс.
 func TestAllowedOriginsIgnoresBlanks(t *testing.T) {
 	t.Setenv("CORS_ORIGINS", " https://preview.example , , https://staging.example ,")
 
@@ -229,8 +216,6 @@ func TestAllowedOriginsIgnoresBlanks(t *testing.T) {
 	}
 }
 
-// Бан мусить діяти одразу. Доти він читався лише при вході, а токен живе
-// 72 години — тобто забанений ще три доби користувався всім як раніше.
 func TestRejectBannedBlocksImmediately(t *testing.T) {
 	t.Setenv("JWT_SECRET_KEY", testSecret)
 	exp := time.Now().Add(time.Hour).Unix()
@@ -262,8 +247,6 @@ func TestRejectBannedBlocksImmediately(t *testing.T) {
 	}
 }
 
-// Лічильник спроб. Ключ тут важливіший за саму логіку: по IP перебір
-// обходиться підміною заголовка, тому вхід рахується по самій пошті.
 func TestLimiterCountsPerKey(t *testing.T) {
 	l := newLimiter(2, time.Minute)
 
@@ -277,21 +260,17 @@ func TestLimiterCountsPerKey(t *testing.T) {
 		t.Error("інший ключ має власний лічильник")
 	}
 
-	// Вдалий вхід обнуляє лічильник, інакше людина лишається замкненою вже
-	// після правильного пароля.
 	l.reset("a")
 	if !l.allow("a") {
 		t.Error("після reset лічильник мав початись наново")
 	}
 
-	// Порожній ключ рахувати нема за чим — такий запит віддається іншим заслонам.
 	short := newLimiter(1, time.Minute)
 	if !short.allow("") || !short.allow("") {
 		t.Error("порожній ключ не повинен блокуватись")
 	}
 }
 
-// Вікно: після того, як воно минуло, лічильник починається наново.
 func TestLimiterForgetsAfterWindow(t *testing.T) {
 	l := newLimiter(1, time.Millisecond)
 

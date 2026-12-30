@@ -12,8 +12,6 @@ import (
 	"github.com/golang-jwt/jwt/v5"
 )
 
-// dealSpy запам'ятовує, з чим ручка покликала шар нижче: саме підміна цих
-// аргументів тілом запиту і була дірою.
 type dealSpy struct {
 	stubUseCase
 	reviewTarget string
@@ -56,9 +54,6 @@ func do(t *testing.T, router *gin.Engine, method, path, token, body string) int 
 	return w.Code
 }
 
-// Угода в стабі: initiator "owner", receiver "master". Кого оцінюють — має
-// випливати з неї, а не з target_id у тілі, інакше будь-хто ставить оцінку
-// будь-кому (і собі).
 func TestReviewTargetComesFromDealNotBody(t *testing.T) {
 	for _, tc := range []struct{ actor, wantTarget string }{
 		{"owner", "master"},
@@ -67,7 +62,6 @@ func TestReviewTargetComesFromDealNotBody(t *testing.T) {
 		t.Run(tc.actor, func(t *testing.T) {
 			router, spy, token := dealRouter(t, tc.actor)
 
-			// у тілі навмисне вказано сам себе — так виглядала накрутка рейтингу
 			code := do(t, router, http.MethodPost, "/api/deals/d-1/review", token,
 				`{"target_id":"`+tc.actor+`","score":5}`)
 
@@ -82,9 +76,6 @@ func TestReviewTargetComesFromDealNotBody(t *testing.T) {
 	}
 }
 
-// Статус раніше був вільним рядком: вигаданий проходив у catch-all гілку
-// репозиторію і ставав станом угоди, з якого потім знову відкривалась
-// грошова гілка.
 func TestDealStatusRejectsUnknownValue(t *testing.T) {
 	router, spy, token := dealRouter(t, "owner")
 

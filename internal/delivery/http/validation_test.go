@@ -19,8 +19,6 @@ func (feedStub) GetAllFeed(context.Context, string, string, string, string, stri
 	return nil, nil
 }
 
-// Нечислові фільтри раніше доходили до pgx і давали 500 (драйвер не кодує рядок
-// у числову колонку). Тепер відсікаємо на вході 400, а валідні проходять.
 func TestFeedRejectsNonNumericFilters(t *testing.T) {
 	router := gin.New()
 	NewHandler(feedStub{}).InitRoutes(router)
@@ -31,7 +29,7 @@ func TestFeedRejectsNonNumericFilters(t *testing.T) {
 	}{
 		{"city_id=abc", http.StatusBadRequest},
 		{"max_price=xx", http.StatusBadRequest},
-		{"min_price=1.5", http.StatusBadRequest}, // ціна — ціле, не дробове
+		{"min_price=1.5", http.StatusBadRequest},
 		{"min_rating=abc", http.StatusBadRequest},
 		{"city_id=5&min_price=10&min_rating=4.5", http.StatusOK},
 		{"", http.StatusOK},
@@ -46,8 +44,6 @@ func TestFeedRejectsNonNumericFilters(t *testing.T) {
 	}
 }
 
-// avatar_url/bio — колонки text без межі; аватар на сотні КБ дублювався в кожен
-// рядок стрічки й у кеш. Межа binding має відсікати такий ввід 400-ю.
 func TestUpdateProfileRejectsOversizeAvatar(t *testing.T) {
 	t.Setenv("JWT_SECRET_KEY", testSecret)
 	tok := sign(t, jwt.SigningMethodHS256, []byte(testSecret), jwt.MapClaims{

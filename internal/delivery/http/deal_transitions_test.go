@@ -22,14 +22,14 @@ func TestDealTransitionAllowed(t *testing.T) {
 		{true, "accepted", "disputed", true},
 		{true, "accepted", "cancelled", true},
 		{true, "pending", "cancelled", true},
-		{true, "accepted", "rejected", false}, // учень після уроку не повертає собі хвилини
-		{true, "pending", "accepted", false},  // учень не приймає власну заявку
-		{true, "disputed", "rejected", false}, // зі спору виводить лише адмін
+		{true, "accepted", "rejected", false},
+		{true, "pending", "accepted", false},
+		{true, "disputed", "rejected", false},
 		{true, "cancel_requested", "cancelled", false},
 		{false, "pending", "accepted", true},
 		{false, "pending", "rejected", true},
 		{false, "cancel_requested", "cancelled", true},
-		{false, "accepted", "completed", false}, // ментор не платить собі сам
+		{false, "accepted", "completed", false},
 		{false, "accepted", "rejected", false},
 		{false, "disputed", "completed", false},
 	}
@@ -42,7 +42,6 @@ func TestDealTransitionAllowed(t *testing.T) {
 
 func (stubUseCase) UpdateDealStatus(context.Context, string, string, *time.Time) error { return nil }
 
-// Через справжню таблицю маршрутів: стаб-угода в статусі accepted, owner — учень, master — ментор.
 func TestDealStatusRolesOnRoutes(t *testing.T) {
 	t.Setenv("JWT_SECRET_KEY", testSecret)
 	router := gin.New()

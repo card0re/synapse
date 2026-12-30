@@ -1,13 +1,9 @@
-/* Synapse public pages: школьный зошит — папір, чорнило, синя ручка.
-   Один жест: аркуш у клітинку з червоною лінією полів за вікном продукту.
-   Жодних градієнтних заливок, тіней чи розмиття. */
-
 .lp {
   --paper: #f4f4ef;
   --surface: #e9e9e2;
   --ink: #15181f;
   --muted: #596070;
-  --soft: #3d424d; /* текст, який читають: 7:1 на папері й на поверхні */
+  --soft: #3d424d;
   --pen: #1f4fcc;
   --pen-hover: #1a41a8;
   --margin-red: #d1383d;
@@ -63,7 +59,6 @@
 .lp p { text-wrap: pretty; }
 .lp-lead { font-size: var(--t-lead); line-height: 1.5; color: var(--soft); }
 
-/* ---------- Sections: one or two screens each ---------- */
 .lp-sec {
   --h: 1;
   height: calc(var(--h) * 100svh);
@@ -81,7 +76,6 @@
 }
 .lp-dark { background: var(--inv); color: var(--inv-ink); }
 
-/* ---------- Nav ---------- */
 .lp-nav {
   position: fixed; inset: 0 0 auto 0; z-index: 40;
   height: var(--nav);
@@ -121,7 +115,6 @@
   .lp-sheet .lp-btn { display: none; }
 }
 
-/* ---------- Links and buttons ---------- */
 .lp-link { position: relative; display: inline-block; }
 .lp-link::after {
   content: ""; position: absolute; left: 0; right: 0; bottom: -2px; height: 1px; background: currentColor;
@@ -152,7 +145,6 @@
   .lp-btn-row .lp-btn { width: 100%; }
 }
 
-/* ---------- Hero ---------- */
 .lp-hero {
   height: 100svh;
   padding: calc(var(--nav) + 48px) 0 24px;
@@ -171,7 +163,6 @@
   .lp-hero .lp-btn-row { margin-top: 24px; }
 }
 
-/* Аркуш у клітинку: 20 px — клітинка шкільного зошита, червона лінія — поля */
 .lp-sheet-ground {
   background-color: #fbfbf8;
   background-image:
@@ -195,7 +186,6 @@
     linear-gradient(to bottom, rgba(31, 79, 204, .11) 1px, transparent 1px); }
 }
 
-/* ---------- The product window ---------- */
 .lp-app {
   width: min(100%, 880px);
   background: #fff;
@@ -235,11 +225,9 @@
   .lp-app__list, .lp-app__msg { display: none; }
 }
 
-/* ---------- Hero entrance: once on load ---------- */
 @keyframes lp-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 .lp-enter > * { animation: lp-rise .7s cubic-bezier(.2,.7,.2,1) both; animation-delay: calc(var(--i, 0) * 90ms); }
 
-/* ---------- Directions ---------- */
 .lp-marquee { display: flex; align-items: center; gap: 16px; }
 .lp-marquee__view { flex: 1; overflow: hidden; min-width: 0; }
 .lp-marquee__track { display: flex; width: max-content; gap: 8px; animation: lp-slide 70s linear infinite; }
@@ -259,7 +247,6 @@
 @media (max-width: 1023px) { .lp-dirs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 639px) { .lp-dirs { grid-template-columns: 1fr; } .lp-dirs a { min-height: 56px; padding: 14px 0; font-size: 17px; } }
 
-/* ---------- Steps ---------- */
 .lp-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
 .lp-card { background: var(--surface); border-radius: var(--r-lg); padding: 24px; display: flex; flex-direction: column; gap: 12px; }
 .lp-card__ui { background: #fff; border: 1px solid var(--line); border-radius: var(--r-md); padding: 20px; height: 220px; display: flex; flex-direction: column; justify-content: center; gap: 10px; margin-bottom: 12px; font-size: 14px; }
@@ -271,7 +258,6 @@
 @media (max-width: 1023px) { .lp-steps { grid-template-columns: 1fr; gap: 16px; } .lp-card { display: grid; grid-template-columns: 260px 1fr; column-gap: 24px; row-gap: 8px; align-content: start; padding: 20px; } .lp-card__ui { grid-row: span 3; margin-bottom: 0; height: 168px; padding: 14px; } }
 @media (max-width: 639px) { .lp-card { display: flex; } .lp-card__ui { height: auto; } }
 
-/* ---------- Trust (dark band) ---------- */
 .lp-trust { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
 .lp-trust > li { padding: 32px; border-radius: var(--r-lg); background: #21242b; }
 .lp-trust svg { color: #a3b8f2; }
@@ -279,7 +265,6 @@
 .lp-trust p { margin-top: 10px; font-size: 18px; line-height: 1.55; color: var(--inv-muted); max-width: 52ch; }
 @media (max-width: 767px) { .lp-trust { grid-template-columns: 1fr; gap: 12px; } .lp-trust > li { padding: 24px; } }
 
-/* ---------- FAQ: open in full, two lines ---------- */
 @media (min-width: 640px) {
   .lp-g2 > .lp-wrap { display: grid; grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); row-gap: calc(var(--padt) + var(--padb)); }
   .lp-g2 h2 { margin-bottom: 48px; }
@@ -296,7 +281,6 @@
 .lp-faq p { grid-column: 7 / span 6; max-width: 62ch; }
 @media (max-width: 1023px) { .lp-faq__q, .lp-faq p { grid-column: 1 / -1; } .lp-faq p { margin-top: 8px; } }
 
-/* ---------- Closing: the close and the footer, one screen ---------- */
 .lp-closing { height: 100svh; padding: var(--padt) 0 32px; }
 .lp-closing > .lp-wrap { height: 100%; display: flex; flex-direction: column; justify-content: space-between; gap: 48px; }
 .lp .lp-close__title { font-size: clamp(44px, 4.4vw + 16px, 96px); font-weight: 500; letter-spacing: -0.05em; line-height: .98; max-width: 14ch; }
@@ -315,7 +299,6 @@
 @media (max-width: 1023px) { .lp-foot__brand { grid-column: 1 / -1; } .lp-foot__col { grid-column: span 4; } }
 @media (max-width: 639px) { .lp-foot__col { grid-column: span 6; } .lp-foot__col a { min-height: 44px; } }
 
-/* PublicShell (сторінки напрямків): той самий каркас без вимоги «екран на секцію» */
 .lp-page { padding-top: var(--nav); min-height: 100svh; }
 .lp-simplefoot { padding: 64px 0 32px; }
 

@@ -1,6 +1,3 @@
--- Перевірка «дідусювання» email_verified: усі наявні користувачі мають
--- лишитись здатними витрачати хвилини (verified або з Telegram). Тестові
--- @example.com не рахуємо. Очікуємо can_spend = total.
 SELECT
   count(*)                                                        AS total,
   count(*) FILTER (WHERE email_verified)                          AS verified,

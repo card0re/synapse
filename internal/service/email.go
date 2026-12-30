@@ -44,10 +44,6 @@ func (s *emailService) Start() {
 	}
 }
 
-// SendAsync не чекає місця в черзі. Воркер віддає один лист на дві секунди,
-// тож після сотого запису відправка блокувала сам http-хендлер, аж поки
-// Cloud Run не обірве запит — а черга наповнюється з відкритого
-// /users/verify-email/send. Переповнення тепер коштує лист, а не застряглий запит.
 func (s *emailService) SendAsync(to, subject, body string) {
 	select {
 	case s.jobChannel <- EmailPayload{To: to, Subject: subject, Body: body}:
@@ -57,7 +53,6 @@ func (s *emailService) SendAsync(to, subject, body string) {
 }
 
 func (s *emailService) send(job EmailPayload) error {
-	// Gmail тротлить послідовні відправки з одного акаунта.
 	time.Sleep(2 * time.Second)
 
 	from := os.Getenv("SMTP_EMAIL")
@@ -70,7 +65,6 @@ func (s *emailService) send(job EmailPayload) error {
 
 	auth := smtp.PlainAuth("", from, password, smtpHost)
 
-	// Без MIME-заголовків кирилична тема й текст приїжджають абракадаброю.
 	msg := []byte(fmt.Sprintf(
 		"From: %s\r\nTo: %s\r\nSubject: %s\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\n%s",
 		from, job.To, mime.QEncoding.Encode("UTF-8", job.Subject), job.Body))

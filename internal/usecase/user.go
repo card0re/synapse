@@ -8,8 +8,6 @@ import (
 	"github.com/card0re/synapse/internal/auth"
 	"github.com/card0re/synapse/internal/domain"
 	"github.com/card0re/synapse/internal/service"
-	// Бот шле ці повідомлення з ParseMode=HTML, тож назва навички з кутовою
-	// дужкою ламала доставку цілком — Telegram відповідає помилкою розбору.
 	"html"
 	"net/http"
 	"net/url"
@@ -17,12 +15,8 @@ import (
 	"time"
 )
 
-// Окремий клієнт, бо http.DefaultClient не має тайм-ауту: якщо Google відповідає
-// повільно, запити копичаться й вичерпують пул з'єднань до бази.
 var googleTokenInfoClient = &http.Client{Timeout: 5 * time.Second}
 
-// той самий client_id, що зашитий у frontend/src/main.tsx (GoogleOAuthProvider) —
-// не секрет, але без звірки aud будь-який чужий Google id_token пройде як свій
 const defaultGoogleClientID = "286568370439-7nvc2p5mbfsr97joicuoois5uq8gvr5g.apps.googleusercontent.com"
 
 type userUseCase struct {
@@ -188,12 +182,6 @@ func (u *userUseCase) DeleteSkill(ctx context.Context, skillID string) error {
 }
 
 func (u *userUseCase) GoogleLogin(ctx context.Context, googleToken string) (string, *domain.User, error) {
-	// http.Get ходить через DefaultClient, а в нього немає тайм-ауту взагалі:
-	// повільна відповідь Google підвішувала б запити доти, доки не скінчаться
-	// з'єднання до бази (пул на 10) і не ляже весь вхід.
-	//
-	// QueryEscape обов'язковий: токен приходить від клієнта, і без екранування
-	// символи з нього дописують власні параметри в наш запит.
 	resp, err := googleTokenInfoClient.Get(
 		"https://oauth2.googleapis.com/tokeninfo?id_token=" + url.QueryEscape(googleToken),
 	)
@@ -217,8 +205,6 @@ func (u *userUseCase) GoogleLogin(ctx context.Context, googleToken string) (stri
 	if clientID == "" {
 		clientID = defaultGoogleClientID
 	}
-	// Без цієї перевірки будь-який дійсний Google id_token (виданий взагалі
-	// іншому застосунку) пройшов би — токен обов'язково має бути виданий саме нам.
 	if googleData.Aud != clientID {
 		return "", nil, errors.New("недійсний токен Google: чужий client_id")
 	}
@@ -236,12 +222,8 @@ func (u *userUseCase) GoogleLogin(ctx context.Context, googleToken string) (stri
 		user.AvatarURL = &googleData.Picture
 	}
 
-	// Google підтвердив пошту (email_verified + aud звірені вище) — знімаємо
-	// гейт на витрату хвилин для цього акаунта.
 	u.repo.SetEmailVerified(ctx, user.ID)
 
-	// Єдиний вхід, який передає пошту далі: саме тут її підтвердив Google —
-	// вище звірено aud і email_verified. Тільки звідси можна отримати адмінку.
 	token, err := auth.GenerateToken(user.ID, googleData.Email)
 	user.Role = auth.EffectiveRole(googleData.Email)
 	return token, user, err
@@ -370,10 +352,6 @@ func (u *userUseCase) GetNews(ctx context.Context, userID string) ([]domain.News
 	return u.repo.GetLatestNews(ctx, userID, 5)
 }
 
-// GetAllGlobalNews — для адмінки. Вона показувала той самий список, що й
-// користувач: п'ять найсвіжіших, та ще й упереміш із особистими новинами. Тож
-// шосту новину вже нічим було ні відредагувати, ні видалити, а чужі особисті
-// повідомлення виглядали як загальні. Порожній userID лишає лише глобальні.
 func (u *userUseCase) GetAllGlobalNews(ctx context.Context) ([]domain.News, error) {
 	return u.repo.GetLatestNews(ctx, "", 500)
 }
@@ -390,7 +368,6 @@ func (u *userUseCase) GetMatches(ctx context.Context, userID string) ([]domain.F
 	}
 
 	if userBio == "" {
-		// Якщо біо порожнє, ШІ не має за що зачепитися, віддаємо стандартний результат з бази
 		return u.repo.GetMatches(ctx, userID)
 	}
 
@@ -487,7 +464,6 @@ func (u *userUseCase) IsBlockedBy(ctx context.Context, senderID, receiverID stri
 func (u *userUseCase) CreateDeal(ctx context.Context, skillID, initiatorID string) error {
 	skill, err := u.repo.GetSkillByID(ctx, skillID)
 	if err != nil {
-		// Інакше на неіснуючу навичку клієнту летіло сире "sql: no rows in result set".
 		return errors.New("навичку не знайдено")
 	}
 	user, err := u.repo.GetUserByID(ctx, initiatorID)
@@ -495,9 +471,6 @@ func (u *userUseCase) CreateDeal(ctx context.Context, skillID, initiatorID strin
 		return err
 	}
 
-	// Баланс чіпає тільки repo.CreateDeal — там це одна транзакція з SELECT ... FOR UPDATE.
-	// Раніше хвилини списувались ще й тут, тож за урок знімали подвійну ціну, а якщо
-	// транзакція потім відкочувалась — списане просто зависало в заморожених.
 	err = u.repo.CreateDeal(ctx, skillID, initiatorID)
 
 	if err == nil {
@@ -518,14 +491,10 @@ func (u *userUseCase) UpdateDealStatus(ctx context.Context, dealID, newStatus st
 		return err
 	}
 
-	// Скасувати вже підтверджений урок в односторонньому порядку не можна —
-	// це лише запит, який другий бік має підтвердити.
 	if newStatus == "cancelled" && deal.Status == "accepted" {
 		newStatus = "cancel_requested"
 	}
 
-	// Хвилини рухає лише репозиторій, в одній транзакції зі зміною статусу.
-	// Раніше повернення/переказ дублювались іще й тут.
 	if newStatus == "completed" {
 		err = u.repo.CompleteDeal(ctx, dealID)
 	} else {
@@ -555,8 +524,6 @@ func (u *userUseCase) UpdateDealStatus(ctx context.Context, dealID, newStatus st
 	return err
 }
 
-// AdminCancelDeal скасовує угоду примусово: на відміну від UpdateDealStatus,
-// підтверджений урок не перетворюється на запит скасування — адміну нема в кого питати.
 func (u *userUseCase) AdminCancelDeal(ctx context.Context, dealID string) error {
 	return u.repo.UpdateDealStatus(ctx, dealID, "cancelled", nil)
 }
@@ -608,7 +575,7 @@ func (u *userUseCase) SendTelegramMessage(ctx context.Context, userID string, me
 
 	tgID, err := u.repo.GetUserTelegramID(ctx, userID)
 	if err != nil || tgID == nil {
-		return err // Юзер не прив'язав телеграм, це нормально
+		return err
 	}
 
 	return u.notifier.SendNotification(*tgID, message)

@@ -7,12 +7,6 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-// Пастка, через яку підтвердження віку не працювало жодного разу: для колонки
-// date pgx просить бінарний формат, а плану «Go string -> date (binary)» у нього
-// немає. birthDate у UpdateProfile — це *string, тож без приведення до тексту
-// драйвер падає ще до бази, і користувач бачить 500 замість збереженої дати.
-// Якщо цей тест колись почне падати — pgx навчився, і каст можна прибирати
-// свідомо, а не випадково.
 func TestPgxCannotEncodeStringAsDate(t *testing.T) {
 	m := pgtype.NewMap()
 
@@ -27,9 +21,6 @@ func TestPgxCannotEncodeStringAsDate(t *testing.T) {
 	}
 }
 
-// Кожен стан, що рухав хвилини, закінчується кінцевим: повернення ставить
-// rejected/cancelled, виплата — completed. Якщо з котрогось із них знову можна
-// вийти, та сама сума проводиться вдруге.
 func TestTerminalDealStatuses(t *testing.T) {
 	for _, s := range []string{"completed", "rejected", "cancelled"} {
 		if !isTerminalDealStatus(s) {
@@ -43,17 +34,14 @@ func TestTerminalDealStatuses(t *testing.T) {
 	}
 }
 
-// Заслін проти фарму: витрачати хвилини можна лише з підтвердженого акаунта.
-// Непідтверджена пошта без Telegram — це рівно той throwaway, яким набивали
-// привітальні 120, тож йому відмова.
 func TestCanSpendMinutes(t *testing.T) {
 	cases := []struct {
 		hasTelegram, emailVerified, want bool
 	}{
-		{true, false, true},   // реальний Telegram
-		{false, true, true},   // підтверджена пошта (код або Google)
-		{true, true, true},    // обидва
-		{false, false, false}, // throwaway: ні Telegram, ні підтвердженої пошти
+		{true, false, true},
+		{false, true, true},
+		{true, true, true},
+		{false, false, false},
 	}
 	for _, c := range cases {
 		if got := canSpendMinutes(c.hasTelegram, c.emailVerified); got != c.want {

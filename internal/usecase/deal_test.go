@@ -8,10 +8,6 @@ import (
 	"github.com/card0re/synapse/internal/domain"
 )
 
-// Хвилини рухає тільки репозиторій, однією транзакцією. Юзкейс колись робив це
-// ще й сам — за угоду списувалась подвійна ціна, а повернення було подвійним.
-// Тест ловить саме це: будь-який виклик UpdateUserMinutes/TransferFrozenToMaster
-// з юзкейса означає, що списання знову дублюється.
 type ledgerSpy struct {
 	domain.UserRepository
 
@@ -84,8 +80,6 @@ func TestStatusChangesDoNotMoveMinutes(t *testing.T) {
 	}
 }
 
-// Завершення має йти через CompleteDeal: саме там ціна береться із самої угоди
-// і додаються проведені/отримані хвилини.
 func TestCompletedGoesThroughCompleteDeal(t *testing.T) {
 	spy, uc := newSpy("accepted")
 	if err := uc.UpdateDealStatus(context.Background(), "d-1", "completed", nil); err != nil {
@@ -96,7 +90,6 @@ func TestCompletedGoesThroughCompleteDeal(t *testing.T) {
 	}
 }
 
-// Односторонньо скасувати підтверджений урок не можна — це запит до другої сторони.
 func TestCancelOfAcceptedBecomesRequest(t *testing.T) {
 	spy, uc := newSpy("accepted")
 	if err := uc.UpdateDealStatus(context.Background(), "d-1", "cancelled", nil); err != nil {

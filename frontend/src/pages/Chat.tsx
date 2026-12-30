@@ -3,7 +3,7 @@ import { avatarFallback } from "@/lib/avatar"
 import { useParams, useNavigate, useLocation } from "react-router-dom"
 import { Card, CardHeader, CardTitle, CardContent, CardFooter } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input" // ДОДАНО ІМПОРТ INPUT
+import { Input } from "@/components/ui/input"
 import { ShieldAlert, ArrowLeft, AlertTriangle } from "lucide-react"
 import toast from 'react-hot-toast'
 import { useWebSocket } from "../contexts/WebSocketContext"
@@ -28,7 +28,6 @@ export default function Chat() {
     const [messages, setMessages] = useState<Message[]>([])
     const [newMessage, setNewMessage] = useState("")
 
-    // НОВІ СТЕЙТИ ДЛЯ ПОШУКУ
     const [searchQuery, setSearchQuery] = useState("")
     const [searchResults, setSearchResults] = useState<any[]>([])
     const [isSearching, setIsSearching] = useState(false)
@@ -51,7 +50,6 @@ export default function Chat() {
     const myId = localStorage.getItem("userId")
     const token = localStorage.getItem("token")
 
-    // НОВА ФУНКЦІЯ ПОШУКУ КОРИСТУВАЧІВ
     const handleSearch = async (query: string) => {
         setSearchQuery(query)
         if (query.length < 2) {
@@ -74,7 +72,6 @@ export default function Chat() {
         }
     }
 
-    // НОВА ФУНКЦІЯ СТВОРЕННЯ ЧАТУ З ПОШУКУ
     const handleStartChat = (targetUserId: string) => {
         setSearchQuery("")
         setSearchResults([])
@@ -155,9 +152,6 @@ export default function Chat() {
             return
         }
 
-        // Застосовуємо edit/reaction лише від співрозмовника у відкритому чаті
-        // (або свої власні). Інакше сторонній по сокету переписував повідомлення
-        // у чужому вікні, вказавши будь-який receiver_id.
         if (data.type === "edit_message") {
             if (data.sender_id === partnerId || data.sender_id === myId)
                 setMessages(prev => prev.map(m => m.id === data.id ? { ...m, text: data.text, is_edited: true } : m))
@@ -247,7 +241,6 @@ export default function Chat() {
 
     const handlePinChat = async () => {
         if (!partnerId) return;
-        // без токена ручка відповідає 401 — закріплення мовчки не працювало
         await fetch(`${API_URL}/users/${myId}/pin/${partnerId}`, {
             method: "PUT", headers: { "Authorization": `Bearer ${token}` }
         });
@@ -380,7 +373,6 @@ export default function Chat() {
                         className="bg-slate-100 dark:bg-slate-800/50 border-b border-slate-200 dark:border-slate-800 py-4 space-y-4">
                         <CardTitle className="text-lg text-slate-800 dark:text-slate-100">Мої діалоги</CardTitle>
 
-                        {/* ПОЛЕ ПОШУКУ */}
                         <div className="relative">
                             <Input
                                 type="text"

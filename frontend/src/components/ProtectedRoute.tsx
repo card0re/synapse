@@ -19,7 +19,6 @@ export default function ProtectedRoute() {
     const [unreadChatCount, setUnreadChatCount] = useState(0)
     const { lastMessage } = useWebSocket()
 
-    // Логіка підрахунку непрочитаних повідомлень для глобального навбару
     useEffect(() => {
         if (!token || !userId) return;
         fetch(`${API_URL}/users/${userId}/chats`, { headers: { "Authorization": `Bearer ${token}` } })
@@ -42,21 +41,16 @@ export default function ProtectedRoute() {
         }
     }, [lastMessage])
 
-    // Якщо немає токена - викидаємо на логін
     if (!token) {
         return <Navigate to="/login" replace />
     }
 
-    // ВИДАЛЕНО УМОВУ isDeepChat
-
     return (
         <>
-            {/* Основний контент сторінки. Додаємо відступ знизу, щоб навбар не перекривав текст */}
             <div className="pb-24">
                 <Outlet />
             </div>
 
-            {/* Нижня навігація застосунку */}
             <nav aria-label="Розділи" className="fixed bottom-0 left-0 w-full bg-slate-50 dark:bg-slate-950 border-t border-slate-200 dark:border-slate-800 z-[100]" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
                 <div className="max-w-md mx-auto px-2 grid grid-cols-4">
                     {TABS.map(({ to, label, Icon }) => {

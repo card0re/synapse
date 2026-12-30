@@ -20,7 +20,6 @@ const LINKS: [string, string][] = [
 
 function NavLink({ label, to, className }: { label: string; to: string; className?: string }) {
     const { pathname } = useLocation()
-    // Якорі лендингу — звичайні <a>: React Router не прокручує до hash
     return to.includes("#") ? (
         <a href={to} className={className}>{label}</a>
     ) : (

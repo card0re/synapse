@@ -26,10 +26,6 @@ func NewBot(token string, userUC domain.UserUseCase) (*TelegramBot, error) {
 }
 
 func (b *TelegramBot) sendAuthCode(chatID int64, userID int64) {
-	// 8 цифр (100 млн), а не 6 (1 млн): лічильник спроб по IP за Cloud Run
-	// обходиться підробкою X-Forwarded-For, тож єдиний надійний заслін від
-	// перебору коду — його ентропія. Разом зі строком життя 10 хв (див. репозиторій)
-	// перебір за вікно нереальний.
 	val, err := rand.Int(rand.Reader, big.NewInt(100000000))
 	if err != nil {
 		log.Printf("Помилка генерації коду: %v", err)
@@ -68,8 +64,6 @@ func (b *TelegramBot) Start() {
 		if update.Message.IsCommand() && update.Message.Command() == "start" {
 
 			deepLinkToken := update.Message.CommandArguments()
-			// ponytail: реальні токени прив'язки — uuid (GenerateTelegramLink). Кнопка входу шле
-			// t.me/bot?start=login — без цієї перевірки "login" летів у LinkTelegram як нібито токен.
 			_, tokenParseErr := uuid.Parse(deepLinkToken)
 
 			if deepLinkToken != "" && tokenParseErr == nil {
@@ -134,7 +128,7 @@ func (b *TelegramBot) Start() {
 			}
 
 			msg := tgbotapi.NewMessage(update.Message.Chat.ID, "✅ Контакт підтверджено! Ваш акаунт створено.")
-			msg.ReplyMarkup = tgbotapi.NewRemoveKeyboard(true) // Ховаємо кнопку
+			msg.ReplyMarkup = tgbotapi.NewRemoveKeyboard(true)
 			b.api.Send(msg)
 
 			b.sendAuthCode(update.Message.Chat.ID, contact.UserID)
